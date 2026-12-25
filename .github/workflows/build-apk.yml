@@ -38,8 +38,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/NongSkyTH-4.1.0-arm64.apk
-          sha256sum dist/NongSkyTH-4.1.0-arm64.apk | awk '{print $1}' > dist/NongSkyTH-4.1.0-arm64.apk.sha256
+          cp app/build/outputs/apk/release/app-release.apk dist/NongSkyTH-4.2.0-arm64.apk
+          sha256sum dist/NongSkyTH-4.2.0-arm64.apk | awk '{print $1}' > dist/NongSkyTH-4.2.0-arm64.apk.sha256
           ls -la dist
           cat dist/*.sha256
 
@@ -54,8 +54,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="nong-sky-th-v4.1.0-${GITHUB_RUN_NUMBER}"
-          gh release create "$tag" dist/NongSkyTH-4.1.0-arm64.apk dist/NongSkyTH-4.1.0-arm64.apk.sha256 \
-            --title "สกายน้อย (Nong Sky) 4.1.0 — Thai UI + Joyride cursor" \
-            --notes "สกายน้อย (Nong Sky) — Thai-localized fork with cute mascot animations, Thai voice commands + Joyride cursor system. Signed with debug key (install alongside original)."
+          tag="nong-sky-th-v4.2.0-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" dist/NongSkyTH-4.2.0-arm64.apk dist/NongSkyTH-4.2.0-arm64.apk.sha256 \
+            --title "สกายน้อย (Nong Sky) 4.2.0 — Always-on Joyride cursor + multi-step + auto-learn + Shizuku fix" \
+            --notes "Always-on Joyride cursor with exact target accuracy, continuous multi-step commands, automatic long-term learning (facts/skills/playbooks), Shizuku provider/authorization fix, cute mascot animations."
           echo "RELEASE_TAG=$tag" >> "$GITHUB_STEP_SUMMARY"

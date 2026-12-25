@@ -202,6 +202,8 @@ class ShizukuBridge(
                 Shizuku.requestPermission(SHIZUKU_PERM_REQ_CODE)
                 true
             }
+        }.onFailure { e ->
+            Log.w(TAG, "requestPermission failed: ${e.message}")
         }.getOrDefault(false)
     }
 

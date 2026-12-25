@@ -259,9 +259,7 @@ class SkydiveAccessibilityService :
         cachedInstalledAppsHint = null
         SkydiveHttpClient.evictIdleConnections()
         mainExecutor.execute {
-            if (SkydiveApp.instance.orchestrator.uiState.value.visualAnnotation == null) {
-                detachAnnotationView()
-            }
+            // Keep the always-on cursor overlay attached; only trim the transient caption HUD.
             if (!isCaptionNeededNow()) {
                 detachCaptionView()
             }
@@ -602,41 +600,12 @@ class SkydiveAccessibilityService :
 
     private fun startLazyOverlayWatchers() {
         overlayWatchJob?.cancel()
+        annotationDetachJob?.cancel()
+        annotationDetachJob = null
+        // Joyride-style cursor: the full-screen cursor overlay stays attached for the entire
+        // lifetime of the floating Orb (never auto-detached while idle) so the pointer is ALWAYS visible.
+        ensureAnnotationViewAttached()
         overlayWatchJob = serviceScope.launch {
-            // Watcher 1: Lazily attach full-screen cursor/annotation overlay ONLY during active gestures/guidance
-            // (saves ~18MB EGL RAM while idle or passively listening in Live!)
-            launch {
-                combine(
-                    SkydiveApp.instance.orchestrator.uiState,
-                    SkydiveApp.instance.liveEngine.state
-                ) { ui, live ->
-                    ui.visualAnnotation != null ||
-                        live.status == LiveConnectionStatus.ACTING ||
-                        ui.phase == AgentPhase.ACTING ||
-                        ui.phase == AgentPhase.GUIDING
-                }.distinctUntilChanged().collect { needsAnn ->
-                    if (!_isOverlayVisible.value) return@collect
-                    if (needsAnn) {
-                        annotationDetachJob?.cancel()
-                        ensureAnnotationViewAttached()
-                    } else {
-                        annotationDetachJob?.cancel()
-                        annotationDetachJob = launch {
-                            delay(2400L)
-                            val uiNow = SkydiveApp.instance.orchestrator.uiState.value
-                            val liveNow = SkydiveApp.instance.liveEngine.state.value
-                            val stillNeeded = uiNow.visualAnnotation != null ||
-                                liveNow.status == LiveConnectionStatus.ACTING ||
-                                uiNow.phase == AgentPhase.ACTING ||
-                                uiNow.phase == AgentPhase.GUIDING
-                            if (!stillNeeded) {
-                                detachAnnotationView()
-                            }
-                        }
-                    }
-                }
-            }
-
             // Watcher 2: Lazily attach compact HUD / Quick Drawer ONLY when Live, caption, confirmation, or drawer is active!
             launch {
                 combine(
@@ -715,6 +684,7 @@ class SkydiveAccessibilityService :
             }
         }
         val annView = ComposeView(ctx).apply {
+            setFitsSystemWindows(false)
             setViewTreeLifecycleOwner(this@SkydiveAccessibilityService)
             setViewTreeSavedStateRegistryOwner(this@SkydiveAccessibilityService)
             setViewTreeViewModelStoreOwner(this@SkydiveAccessibilityService)

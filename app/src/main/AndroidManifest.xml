@@ -43,6 +43,21 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.SkydiveFold">
 
+        <!-- Shizuku provider: required so Shizuku can deliver its binder + permission dialog to this app -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+        <!-- Shizuku privileged UserService (runs in shell UID 2000) -->
+        <service
+            android:name=".core.shizuku.SkydiveShellUserService"
+            android:enabled="true"
+            android:exported="false" />
+
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden"

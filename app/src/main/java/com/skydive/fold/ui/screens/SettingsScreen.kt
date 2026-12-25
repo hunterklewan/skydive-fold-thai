@@ -284,7 +284,18 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
                 checked = config.enableShizukuBackend,
                 onCheckedChange = { v ->
                     store.update { it.copy(enableShizukuBackend = v) }
-                    if (v) shizukuBridge.refreshAndAutoBind() else shizukuBridge.unbindQuietly()
+                    if (v) {
+                        when (shizukuBridge.refreshStatus()) {
+                            ShizukuStatus.PERMISSION_REQUIRED -> {
+                                if (!shizukuBridge.requestPermission()) shizukuBridge.openShizukuApp(ctx)
+                            }
+                            ShizukuStatus.STOPPED, ShizukuStatus.NOT_INSTALLED -> shizukuBridge.openShizukuApp(ctx)
+                            else -> shizukuBridge.refreshAndAutoBind()
+                        }
+                    } else {
+                        shizukuBridge.unbindQuietly()
+                        shizukuBridge.refreshStatus()
+                    }
                 }
             )
             if (config.enableShizukuBackend) {
@@ -292,16 +303,32 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
                 OutlinedButton(
                     onClick = {
                         when (shizukuBridge.refreshStatus()) {
-                            ShizukuStatus.PERMISSION_REQUIRED -> shizukuBridge.requestPermission()
-                            ShizukuStatus.STOPPED -> shizukuBridge.openShizukuApp(ctx)
+                            ShizukuStatus.PERMISSION_REQUIRED -> {
+                                if (!shizukuBridge.requestPermission()) shizukuBridge.openShizukuApp(ctx)
+                            }
+                            ShizukuStatus.STOPPED, ShizukuStatus.NOT_INSTALLED -> shizukuBridge.openShizukuApp(ctx)
                             else -> shizukuBridge.refreshAndAutoBind()
                         }
                     },
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("ตรวจสอบ / เชื่อมต่อ Shizuku", fontSize = 12.5.sp)
+                    Text("ตรวจสอบ / ขออนุญาต Shizuku", fontSize = 12.5.sp)
                 }
+                Spacer(modifier = Modifier.height(6.dp))
+                OutlinedButton(
+                    onClick = { shizukuBridge.openShizukuApp(ctx) },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("เปิดแอป Shizuku", fontSize = 12.5.sp)
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    "วิธีเปิด: ต้องเปิดบริการ Shizuku ก่อน (ผ่าน Wireless Debugging หรือ ADB) แล้วกด \"ตรวจสอบ / ขออนุญาต Shizuku\" และกดอนุญาตในหน้าต่างของ Shizuku หากยังไม่ขึ้น ให้เปิดแอป Shizuku แล้วอนุญาตให้สกายน้อย",
+                    fontSize = 11.sp,
+                    color = LocalSkydiveColors.current.textSecondary
+                )
             }
 
             Spacer(modifier = Modifier.height(12.dp))

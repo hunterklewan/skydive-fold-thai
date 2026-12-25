@@ -111,9 +111,9 @@ fun VisualAnnotationOverlay() {
     }
     val cursorIdle = remember { CursorIdle() }
     var cursorClockMs by remember { mutableLongStateOf(0L) }
-    val cursorActive = sessionActive || annotation != null
-    LaunchedEffect(cursorActive, enableGlidingCursor) {
-        if (!cursorActive || !enableGlidingCursor) {
+    // The Joyride pointer is ALWAYS on screen while enabled (idle rocking animation 24/7).
+    LaunchedEffect(enableGlidingCursor) {
+        if (!enableGlidingCursor) {
             cursorIdle.reset()
             return@LaunchedEffect
         }
@@ -132,24 +132,12 @@ fun VisualAnnotationOverlay() {
     var gazeDir by remember { mutableStateOf(Offset.Zero) }
 
     val flightT = remember { Animatable(1f) }
-    val cursorAlpha = remember { Animatable(if (annotation != null) 1f else 0f) }
+    val cursorAlpha = remember { Animatable(1f) }
     val pressScale = remember { Animatable(1f) }
     val tiltDeg = remember { Animatable(0f) }
     val rippleProgress = remember { Animatable(1f) }
 
-    LaunchedEffect(annotation, sessionActive) {
-        if (annotation == null) {
-            if (!sessionActive) {
-                cursorAlpha.animateTo(0f, tween(260, easing = FastOutSlowInEasing))
-                curX = 0.84f
-                curY = 0.14f
-                endPt = Offset(0.84f, 0.14f)
-            } else {
-                delay(1600L)
-                cursorAlpha.animateTo(0f, tween(320, easing = FastOutSlowInEasing))
-            }
-        }
-    }
+    // Cursor visibility is constant: no fade-out / reset-to-corner when no annotation is active.
 
     LaunchedEffect(annotation?.createdAtMs) {
         val ann = annotation ?: return@LaunchedEffect
@@ -159,14 +147,14 @@ fun VisualAnnotationOverlay() {
 
         // Simultaneous 2-Finger Multi-Touch Animation (Pinch-to-Zoom OR 2-Finger Tap)
         if (target != null && ann.swipeEndNorm != null && secStart != null && secEnd != null && !ann.isGuidance && enableGlidingCursor) {
-            val sx1 = (target.first / 1000f).coerceIn(0.04f, 0.96f)
-            val sy1 = (target.second / 1000f).coerceIn(0.04f, 0.96f)
-            val ex1 = (ann.swipeEndNorm.first / 1000f).coerceIn(0.04f, 0.96f)
-            val ey1 = (ann.swipeEndNorm.second / 1000f).coerceIn(0.04f, 0.96f)
-            val sx2 = (secStart.first / 1000f).coerceIn(0.04f, 0.96f)
-            val sy2 = (secStart.second / 1000f).coerceIn(0.04f, 0.96f)
-            val ex2 = (secEnd.first / 1000f).coerceIn(0.04f, 0.96f)
-            val ey2 = (secEnd.second / 1000f).coerceIn(0.04f, 0.96f)
+            val sx1 = (target.first / 1000f).coerceIn(0f, 1f)
+            val sy1 = (target.second / 1000f).coerceIn(0f, 1f)
+            val ex1 = (ann.swipeEndNorm.first / 1000f).coerceIn(0f, 1f)
+            val ey1 = (ann.swipeEndNorm.second / 1000f).coerceIn(0f, 1f)
+            val sx2 = (secStart.first / 1000f).coerceIn(0f, 1f)
+            val sy2 = (secStart.second / 1000f).coerceIn(0f, 1f)
+            val ex2 = (secEnd.first / 1000f).coerceIn(0f, 1f)
+            val ey2 = (secEnd.second / 1000f).coerceIn(0f, 1f)
 
             startPt = Offset(sx1, sy1)
             ctrlPt = Offset((sx1 + ex1) * 0.5f, (sy1 + ey1) * 0.5f)
@@ -196,9 +184,9 @@ fun VisualAnnotationOverlay() {
 
         secondaryStartPt = null
         secondaryEndPt = null
-        if (target != null && !ann.isGuidance && enableGlidingCursor) {
-            val tx = (target.first / 1000f).coerceIn(0.03f, 0.94f)
-            val ty = (target.second / 1000f).coerceIn(0.03f, 0.94f)
+        if (target != null && enableGlidingCursor) {
+            val tx = (target.first / 1000f).coerceIn(0f, 1f)
+            val ty = (target.second / 1000f).coerceIn(0f, 1f)
             val sx = curX
             val sy = curY
             val dx = tx - sx
@@ -239,8 +227,8 @@ fun VisualAnnotationOverlay() {
 
                 val swipeEnd = ann.swipeEndNorm
                 if (swipeEnd != null) {
-                    val ex = (swipeEnd.first / 1000f).coerceIn(0.05f, 0.94f)
-                    val ey = (swipeEnd.second / 1000f).coerceIn(0.05f, 0.94f)
+                    val ex = (swipeEnd.first / 1000f).coerceIn(0f, 1f)
+                    val ey = (swipeEnd.second / 1000f).coerceIn(0f, 1f)
                     startPt = Offset(tx, ty)
                     ctrlPt = Offset((tx + ex) * 0.5f, (ty + ey) * 0.5f)
                     endPt = Offset(ex, ey)
@@ -264,8 +252,8 @@ fun VisualAnnotationOverlay() {
             } finally {
                 val tNow = flightT.value.coerceIn(0f, 1f)
                 val invNow = 1f - tNow
-                curX = ((invNow * invNow * startPt.x) + (2f * invNow * tNow * ctrlPt.x) + (tNow * tNow * endPt.x)).coerceIn(0.03f, 0.94f)
-                curY = ((invNow * invNow * startPt.y) + (2f * invNow * tNow * ctrlPt.y) + (tNow * tNow * endPt.y)).coerceIn(0.03f, 0.94f)
+                curX = ((invNow * invNow * startPt.x) + (2f * invNow * tNow * ctrlPt.x) + (tNow * tNow * endPt.x)).coerceIn(0f, 1f)
+                curY = ((invNow * invNow * startPt.y) + (2f * invNow * tNow * ctrlPt.y) + (tNow * tNow * endPt.y)).coerceIn(0f, 1f)
                 tiltJob.cancel()
             }
             tiltDeg.animateTo(0f, tween(110))
@@ -273,21 +261,6 @@ fun VisualAnnotationOverlay() {
             rippleProgress.snapTo(0f)
             rippleProgress.animateTo(1f, tween(340, easing = FastOutSlowInEasing))
         }
-    }
-
-    val isActiveAnnotation = annotation != null
-    if (!isActiveAnnotation && cursorAlpha.value <= 0.01f) return
-
-    val bobPhaseState: State<Float> = if (isActiveAnnotation && annotation?.isGuidance != true && enableGlidingCursor) {
-        val inf = rememberInfiniteTransition(label = "skyCursorHover")
-        inf.animateFloat(
-            initialValue = 0f,
-            targetValue = (2.0 * PI).toFloat(),
-            animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Restart),
-            label = "bob"
-        )
-    } else {
-        remember { mutableFloatStateOf(0f) }
     }
 
     // Smooth Joyride-inspired soft rounded 3D pointer silhouette
@@ -355,29 +328,24 @@ fun VisualAnnotationOverlay() {
                 }
             }
 
-            // 2. Action / Live Mode: 1-Finger OR 2-Finger Smooth Minimalist 3D Sky Cursor
-            if (annotation?.isGuidance != true) {
-                val alpha = cursorAlpha.value
-                if (enableGlidingCursor && alpha > 0.01f) {
+            // 2. Joyride Pointer: ALWAYS on screen (idle rocking + action glide + guidance)
+            if (annotation?.isGuidance == true || annotation != null || enableGlidingCursor) {
+                val alpha = 1f
+                if (enableGlidingCursor) {
                     val t = flightT.value
                     val inv = 1f - t
-                    val floatBobPx = sin(bobPhaseState.value) * 3.0f
                     val s2Start = secondaryStartPt
                     val s2End = secondaryEndPt
                     val isTwoFinger = s2Start != null && s2End != null
 
                     val bx = (inv * inv * startPt.x) + (2f * inv * t * ctrlPt.x) + (t * t * endPt.x)
                     val by = (inv * inv * startPt.y) + (2f * inv * t * ctrlPt.y) + (t * t * endPt.y)
-                    val maxTipX = (size.width - 74f * dpiScale).coerceAtLeast(16f)
-                    val maxTipY = (size.height - 68f * dpiScale).coerceAtLeast(16f)
-                    val tipPx = Offset(
-                        (bx * size.width).coerceIn(8f, maxTipX),
-                        (by * size.height + floatBobPx).coerceIn(18f, maxTipY)
-                    )
+                    // EXACT target position — tip sits on the real target pixel (no edge clamp / bob shift).
+                    val tipPx = Offset(bx * size.width, by * size.height)
 
                     val primaryStyle = SkyTwoFingerPalette.fingerOne
                     val rp = rippleProgress.value
-                    val idleAngle = if (enableGlidingCursor) cursorIdle.angle(cursorClockMs) else 0f
+                    val idleAngle = cursorIdle.angle(cursorClockMs)
                     if (rp in 0.01f..0.98f) {
                         val contactPx = Offset(endPt.x * size.width, endPt.y * size.height)
                         drawJoyridePulseRing(contactPx, rp, alpha)
@@ -399,7 +367,7 @@ fun VisualAnnotationOverlay() {
                         val secondStyle = SkyTwoFingerPalette.fingerTwo
                         val bx2 = s2Start!!.x + (s2End!!.x - s2Start.x) * t
                         val by2 = s2Start.y + (s2End.y - s2Start.y) * t
-                        val tip2Px = Offset(bx2 * size.width, by2 * size.height - floatBobPx * 0.5f)
+                        val tip2Px = Offset(bx2 * size.width, by2 * size.height)
                         if (rp in 0.01f..0.98f) {
                             drawJoyridePulseRing(tip2Px, rp, alpha)
                         }
@@ -414,7 +382,7 @@ fun VisualAnnotationOverlay() {
                             badgeTextPaint = badgeTextPaint
                         )
                     }
-                } else if (!enableGlidingCursor && annotation?.tapPointNorm != null) {
+                } else if (annotation?.tapPointNorm != null) {
                     val rp = rippleProgress.value
                     val cx = (annotation!!.tapPointNorm!!.first / 1000f) * size.width
                     val cy = (annotation!!.tapPointNorm!!.second / 1000f) * size.height

@@ -903,10 +903,15 @@ class LiveTurnActionTracker {
         val normPkg = packageName.trim().lowercase(Locale.ROOT)
         val normKey = argKey.trim().lowercase(Locale.ROOT)
         val explicitCount = extractExplicitRepeatCount(currentTurnText)
+        val multiStepIntent = hasMultiStepIntent(currentTurnText)
 
         when (toolName) {
             "system_key" -> {
-                val maxAllowed = (explicitCount ?: 1).coerceIn(1, 3)
+                val maxAllowed = when {
+                    explicitCount != null -> explicitCount.coerceIn(1, 8)
+                    multiStepIntent -> 12
+                    else -> 1
+                }
                 val sameKeyCount = actionsInTurn.count { it.toolName == "system_key" && it.argKey == normKey }
                 if (sameKeyCount >= maxAllowed) {
                     return Decision(
@@ -919,7 +924,8 @@ class LiveTurnActionTracker {
             "swipe_screen" -> {
                 val multiScrollIntent = hasMultiScrollIntent(currentTurnText)
                 val maxAllowed = when {
-                    explicitCount != null -> explicitCount.coerceIn(1, 5)
+                    explicitCount != null -> explicitCount.coerceIn(1, 8)
+                    multiStepIntent -> 15
                     multiScrollIntent -> 4
                     else -> 1
                 }
@@ -934,7 +940,10 @@ class LiveTurnActionTracker {
 
             "tap_xy", "double_tap" -> {
                 if (xNorm >= 0 && yNorm >= 0) {
-                    val maxAllowed = (explicitCount ?: 1).coerceIn(1, 3)
+                    val maxAllowed = when {
+                        multiStepIntent -> (explicitCount ?: 12).coerceIn(1, 20)
+                        else -> (explicitCount ?: 1).coerceIn(1, 3)
+                    }
                     val nearCount = actionsInTurn.count { prev ->
                         prev.toolName == toolName &&
                             prev.packageName == normPkg &&
@@ -954,7 +963,8 @@ class LiveTurnActionTracker {
                 val isKeypadApp = normPkg.contains("calculator") || normPkg.contains("kalkulator") ||
                     normPkg.contains("dialer") || normPkg.contains("phone")
                 val maxAllowed = when {
-                    explicitCount != null -> explicitCount.coerceIn(1, 5)
+                    explicitCount != null -> explicitCount.coerceIn(1, 12)
+                    multiStepIntent -> 12
                     isKeypadApp -> 4
                     else -> 1
                 }
@@ -968,8 +978,8 @@ class LiveTurnActionTracker {
                         prev.argKey == normKey && normKey.isNotEmpty()
                 }
                 if ((isKeypadApp && sameTargetCount >= maxAllowed) ||
-                    (!isKeypadApp && explicitCount == null && backToBackSameTarget) ||
-                    (!isKeypadApp && explicitCount != null && sameTargetCount >= maxAllowed)
+                    (!isKeypadApp && explicitCount == null && !multiStepIntent && backToBackSameTarget) ||
+                    (!isKeypadApp && (explicitCount != null || multiStepIntent) && sameTargetCount >= maxAllowed)
                 ) {
                     return Decision(
                         allowed = false,
@@ -989,8 +999,17 @@ class LiveTurnActionTracker {
             }
 
             "device_control" -> {
-                val repeatableCtrl = normKey in setOf("volume_up", "volume_down", "brightness_up", "brightness_down", "media_next", "media_previous")
-                val maxAllowed = if (repeatableCtrl) (explicitCount ?: 1).coerceIn(1, 4) else 1
+                val repeatableCtrl = normKey in setOf(
+                    "volume_up", "volume_down", "brightness_up", "brightness_down",
+                    "media_next", "media_previous"
+                )
+                val maxAllowed = if (repeatableCtrl) {
+                    when {
+                        multiStepIntent -> (explicitCount ?: 12).coerceIn(1, 20)
+                        explicitCount != null -> explicitCount.coerceIn(1, 4)
+                        else -> 1
+                    }
+                } else 1
                 val sameCount = actionsInTurn.count { it.toolName == "device_control" && it.argKey == normKey }
                 if (sameCount >= maxAllowed) {
                     return Decision(
@@ -1045,7 +1064,21 @@ class LiveTurnActionTracker {
         }
     }
 
+    fun isMultiStepTurnActive(): Boolean = synchronized(lock) {
+        hasMultiStepIntent(currentTurnText)
+    }
+
+    private fun hasMultiStepIntent(raw: String): Boolean {
+        val clean = raw.lowercase(Locale.ROOT)
+        return Regex(
+            "(ทีละ|ทุก\\s*(?:อัน|รายการ|โฟลเดอร์|แฟ้ม|ไฟล์|หน้า|แอป|ครั้ง|ขั้น|ตอน|รอบ|จุด)|ทั้งหมด|ทั้งสิ้น|จนครบ|จนเสร็จ|จนกว่าจะ|ไปเรื่อย|ต่อเนื่อง|วนซ้ำ|หลาย\\s*(?:ขั้น|อัน|รายการ|รอบ|ครั้ง|โฟลเดอร์|หน้า)|เป็นชุด|ตามลำดับ|แต่ละ|ทุกๆ|ไล่|ค้นหา.{0,12}(?:ทีละ|ทั้งหมด|ทุก|ให้ครบ)|ทำ.{0,10}ให้ครบ|ครบทุก|" +
+                "semua|setiap|satu\\s+per\\s+satu|sampai\\s+(?:selesai|ketemu|habis)|terus(?:\\s+mencari)?|berulang|" +
+                "each|every|one\\s+by\\s+one|step\\s+by\\s+step|all\\s+(?:folders|files|items|of)|until\\s+(?:done|found|complete)|keep\\s+going|continue|loop)"
+        ).containsMatchIn(clean)
+    }
+
     private fun hasMultiScrollIntent(raw: String): Boolean {
+        if (hasMultiStepIntent(raw)) return true
         val clean = raw.lowercase(Locale.ROOT)
         return Regex("\\b(terus|sampai\\s+(?:bawah|atas|ketemu)|termurah|paling\\s+murah|bandingkan|cari\\s+harga|semua)\\b|" +
             "(จนกว่าจะเจอ|ถูกที่สุด|ราคาถูก|เปรียบเทียบ|หาทั้งหมด|ทั้งหมด|ต่อไปเรื่อย)")
