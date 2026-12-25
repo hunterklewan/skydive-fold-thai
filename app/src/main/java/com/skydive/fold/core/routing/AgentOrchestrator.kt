@@ -491,12 +491,12 @@ class AgentOrchestrator(
                     "right" -> SwipeDirection.RIGHT
                     else -> SwipeDirection.DOWN
                 }
-                AgentAction.Swipe(dir, repeat = (p.repeat ?: 1).coerceIn(1, 4), pane = p.pane ?: "full")
+                AgentAction.Swipe(dir, repeat = (p.repeat ?: 1).coerceIn(1, 8), pane = p.pane ?: "full")
             }
             "scroll_and_find" -> AgentAction.ScrollAndFind(
                 query = p.query.orEmpty(),
                 direction = if (p.direction.equals("up", true)) SwipeDirection.UP else SwipeDirection.DOWN,
-                maxScrolls = (p.max_scrolls ?: 5).coerceIn(1, 7),
+                maxScrolls = (p.max_scrolls ?: 5).coerceIn(1, 10),
                 tapWhenFound = p.tap_when_found ?: true,
                 pane = p.pane ?: "full"
             )

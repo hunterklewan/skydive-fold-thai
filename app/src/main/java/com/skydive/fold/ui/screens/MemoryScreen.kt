@@ -372,7 +372,7 @@ fun MemoryScreen(isExpandedScreen: Boolean) {
                                         Text(
                                             text = meta,
                                             fontSize = 11.sp,
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = FontFamily.SansSerif,
                                             color = ext.textSecondary
                                         )
                                     }
@@ -423,7 +423,7 @@ fun MemoryScreen(isExpandedScreen: Boolean) {
                                     Text(
                                         text = pb.packageName,
                                         fontSize = 10.5.sp,
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = FontFamily.SansSerif,
                                         color = ext.textSecondary
                                     )
                                 }
@@ -505,7 +505,7 @@ fun MemoryScreen(isExpandedScreen: Boolean) {
                                 Text(
                                     text = "แอป: ${sum.appsUsed}",
                                     fontSize = 11.sp,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = FontFamily.SansSerif,
                                     color = SkydiveColors.Violet
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
@@ -560,7 +560,7 @@ fun MemoryScreen(isExpandedScreen: Boolean) {
                                 Text(
                                     text = "${rec.stepsCount} ขั้นตอน · ${String.format(Locale.US, "%.2fs", rec.totalLatencyMs / 1000f)} · ${formatIdrEstimate(rec.estimatedCostUsd)}",
                                     fontSize = 11.sp,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = FontFamily.SansSerif,
                                     color = ext.textSecondary
                                 )
                             }

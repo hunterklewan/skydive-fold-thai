@@ -15,7 +15,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,8 +57,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -71,6 +68,7 @@ import com.skydive.fold.SkydiveApp
 import com.skydive.fold.core.config.AgentMode
 import com.skydive.fold.core.live.LiveConnectionStatus
 import com.skydive.fold.core.routing.AgentPhase
+import com.skydive.fold.ui.components.JoyrideStandbyDot
 import com.skydive.fold.ui.components.SkyMascotOrbAvatar
 import com.skydive.fold.ui.components.SkyMood
 import com.skydive.fold.ui.theme.SkydiveColors
@@ -293,19 +291,19 @@ fun OverlayCaptionAndDrawerHud(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(Color(0xEB11131A))
-                    .border(1.dp, Color(0x3393C5FD), RoundedCornerShape(999.dp))
+                    .background(Color(0xF5111111))
+                    .border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(999.dp))
                     .padding(horizontal = 14.dp, vertical = 8.dp)
             ) {
                 LiveWaveformBars(
                     level = liveLevel,
-                    tint = if (isLiveSpeaking) Color(0xFF93C5FD) else Color(0xFF38BDF8)
+                    tint = if (isLiveSpeaking) Color(0xFF459DFF) else Color(0xFF0088FF)
                 )
                 Box(
                     modifier = Modifier
                         .width(1.dp)
                         .height(16.dp)
-                        .background(Color(0x38FFFFFF))
+                        .background(Color(0x26FFFFFF))
                 )
                 // Crisp red stop square (just like Joyride's session capsule!)
                 Box(
@@ -319,7 +317,7 @@ fun OverlayCaptionAndDrawerHud(
                         modifier = Modifier
                             .size(11.dp)
                             .clip(RoundedCornerShape(3.dp))
-                            .background(Color(0xFFEF4444))
+                            .background(Color(0xFF3B30))
                     )
                 }
             }
@@ -338,8 +336,8 @@ fun OverlayCaptionAndDrawerHud(
                     .widthIn(min = 160.dp, max = 328.dp)
                     .heightIn(max = 220.dp)
                     .clip(RoundedCornerShape(24.dp))
-                    .background(Color(0xEB11131A))
-                    .border(1.dp, Color(0x3893C5FD), RoundedCornerShape(24.dp))
+                    .background(Color(0xF5111111))
+                    .border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(24.dp))
                     .then(
                         if (isLiveError) Modifier.clickable { liveEngine.clearTransientTranscript() }
                         else Modifier
@@ -353,13 +351,6 @@ fun OverlayCaptionAndDrawerHud(
                         .weight(1f, fill = false)
                         .verticalScroll(rememberScrollState())
                 ) {
-                    // Pure transparent floating mini 3D Sky (ZERO black circle!)
-                    Image(
-                        painter = painterResource(id = pillMood.drawableRes),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(34.dp)
-                    )
                     Column(
                         verticalArrangement = Arrangement.spacedBy(1.dp),
                         modifier = Modifier.weight(1f, fill = false)
@@ -371,20 +362,26 @@ fun OverlayCaptionAndDrawerHud(
                             isLiveActive && liveState.transport.badge.isNotBlank() -> "สกายน้อย · Live ${liveState.transport.badge}"
                             else -> "สกายน้อย · ${pillMood.badgeText}"
                         }
-                        Text(
-                            text = sub,
-                            color = Color(0xFF93C5FD),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            JoyrideStandbyDot(size = 8.dp, active = isLiveActive || uiState.phase == AgentPhase.ACTING)
+                            Text(
+                                text = sub,
+                                color = Color(0xFF459DFF),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                         Text(
                             text = activeCaptionText,
-                            color = Color(0xFFF8FAFC),
-                            fontSize = 13.5.sp,
+                            color = Color(0xFFF5F5F7),
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
-                            lineHeight = 18.sp,
+                            lineHeight = 20.sp,
                             maxLines = 7,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Start
@@ -396,14 +393,14 @@ fun OverlayCaptionAndDrawerHud(
                             modifier = Modifier
                                 .size(26.dp)
                                 .clip(CircleShape)
-                                .background(Color(0x26EF4444))
+                                .background(Color(0x26FF3B30))
                                 .clickable { liveEngine.stopSession("ปิดเซสชัน Live แล้ว") }
                         ) {
                             Box(
                                 modifier = Modifier
                                     .size(9.dp)
                                     .clip(RoundedCornerShape(2.dp))
-                                    .background(Color(0xFFEF4444))
+                                    .background(Color(0xFF3B30))
                             )
                         }
                     }
@@ -417,9 +414,9 @@ fun OverlayCaptionAndDrawerHud(
                                 .height(4.dp)
                                 .clip(RoundedCornerShape(999.dp))
                         ) {
-                            drawRect(color = Color(0x28FFFFFF))
+                            drawRect(color = Color(0x1FFFFFFF))
                             drawRect(
-                                color = SkydiveColors.Sky,
+                                color = Color(0xFF0088FF),
                                 size = Size(size.width * countdownProgress.value.coerceIn(0.01f, 1f), size.height)
                             )
                         }
@@ -467,8 +464,8 @@ fun OverlayCaptionAndDrawerHud(
                 modifier = Modifier
                     .widthIn(min = 264.dp, max = 320.dp)
                     .clip(RoundedCornerShape(24.dp))
-                    .background(Color(0xF211131A))
-                    .border(1.dp, Color(0x3893C5FD), RoundedCornerShape(24.dp))
+                    .background(Color(0xF5111111))
+                    .border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(24.dp))
                     .onPreviewKeyEvent { ev ->
                         if (ev.type == KeyEventType.KeyUp && ev.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
                             onDismissQuickDrawer()
@@ -505,10 +502,10 @@ fun OverlayCaptionAndDrawerHud(
                         modifier = Modifier
                             .size(30.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF1F2433))
+                            .background(Color(0xFF262626))
                             .clickable { onDismissQuickDrawer() }
                     ) {
-                        Icon(SkydiveIcons.Close, contentDescription = "ปิด", tint = Color(0xFFA1A1AA), modifier = Modifier.size(15.dp))
+                        Icon(SkydiveIcons.Close, contentDescription = "ปิด", tint = Color(0xFFA1A1A6), modifier = Modifier.size(15.dp))
                     }
                 }
 
@@ -527,14 +524,14 @@ fun OverlayCaptionAndDrawerHud(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFF1A1E2B))
+                        .background(Color(0xFF1C1C1E))
                         .padding(start = 12.dp, end = 5.dp, top = 5.dp, bottom = 5.dp)
                 ) {
                     Box(modifier = Modifier.weight(1f)) {
                         if (textCommand.isEmpty()) {
                             Text(
                                 text = if (isLiveActive) "พิมพ์ถึง Live..." else "พิมพ์คำสั่ง...",
-                                color = Color(0xFF71717A),
+                                color = Color(0xFFA1A1A6),
                                 fontSize = 13.sp
                             )
                         }
@@ -542,8 +539,8 @@ fun OverlayCaptionAndDrawerHud(
                             value = textCommand,
                             onValueChange = { textCommand = it },
                             singleLine = true,
-                            textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
-                            cursorBrush = SolidColor(SkydiveColors.Sky),
+                            textStyle = TextStyle(color = Color(0xFFF5F5F7), fontSize = 13.5.sp, fontWeight = FontWeight.Medium),
+                            cursorBrush = SolidColor(Color(0xFF0088FF)),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                             keyboardActions = KeyboardActions(
                                 onSend = {
@@ -563,7 +560,7 @@ fun OverlayCaptionAndDrawerHud(
                         modifier = Modifier
                             .size(32.dp)
                             .clip(CircleShape)
-                            .background(if (textCommand.isNotBlank()) SkydiveColors.Sky else Color(0xFF272C3D))
+                            .background(if (textCommand.isNotBlank()) Color(0xFF0088FF) else Color(0xFF262626))
                             .clickable(enabled = textCommand.isNotBlank()) {
                                 val cmd = textCommand
                                 textCommand = ""
@@ -574,7 +571,7 @@ fun OverlayCaptionAndDrawerHud(
                         Icon(
                             SkydiveIcons.Send,
                             contentDescription = "ส่ง",
-                            tint = if (textCommand.isNotBlank()) Color(0xFF04131A) else Color(0xFF71717A),
+                            tint = if (textCommand.isNotBlank()) Color(0xFF0A0A0A) else Color(0xFFA1A1A6),
                             modifier = Modifier.size(15.dp)
                         )
                     }
@@ -654,13 +651,13 @@ private fun androidx.compose.foundation.layout.RowScope.MiniModeToggle(
         modifier = Modifier
             .weight(1f)
             .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) SkydiveColors.Sky.copy(alpha = 0.16f) else Color(0xFF1A1E2B))
-            .border(1.dp, if (selected) SkydiveColors.Sky.copy(alpha = 0.55f) else Color(0x22FFFFFF), RoundedCornerShape(10.dp))
+            .background(if (selected) Color(0xFF0088FF).copy(alpha = 0.16f) else Color(0xFF1C1C1E))
+            .border(1.dp, if (selected) Color(0xFF0088FF).copy(alpha = 0.60f) else Color(0x26FFFFFF), RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 7.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = if (selected) SkydiveColors.Sky else Color(0xFF94A3B8), modifier = Modifier.size(14.dp))
+        Icon(icon, contentDescription = null, tint = if (selected) Color(0xFF459DFF) else Color(0xFFA1A1A6), modifier = Modifier.size(14.dp))
         Box(modifier = Modifier.width(5.dp))
-        Text(label, color = if (selected) Color.White else Color(0xFF94A3B8), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        Text(label, color = if (selected) Color(0xFFFFFFFF) else Color(0xFFA1A1A6), fontSize = 12.sp, fontWeight = FontWeight.Medium)
     }
 }

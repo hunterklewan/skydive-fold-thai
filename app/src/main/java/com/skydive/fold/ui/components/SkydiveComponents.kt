@@ -88,7 +88,7 @@ fun StatusBadge(
             color = color,
             fontSize = 11.5.sp,
             fontWeight = FontWeight.SemiBold,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = FontFamily.SansSerif,
             maxLines = 1,
             softWrap = false
         )
@@ -115,7 +115,7 @@ fun TierPill(tier: ExecutionTier) {
             text = tier.badge,
             color = color,
             fontSize = 10.5.sp,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = FontFamily.SansSerif,
             fontWeight = FontWeight.SemiBold
         )
     }

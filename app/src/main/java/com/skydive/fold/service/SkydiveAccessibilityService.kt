@@ -2130,7 +2130,7 @@ class SkydiveAccessibilityService :
             is AgentAction.ScrollAndFind -> executeScrollAndFind(action, geom)
 
             is AgentAction.Swipe -> {
-                val count = action.repeat.coerceIn(1, 4)
+                val count = action.repeat.coerceIn(1, 8)
                 var ok = true
                 for (i in 0 until count) {
                     ok = performSwipe(
@@ -2279,7 +2279,7 @@ class SkydiveAccessibilityService :
     ): String {
         val query = action.query.trim()
         if (query.isBlank()) return "คำค้นหาว่างเปล่า"
-        val maxScrolls = action.maxScrolls.coerceIn(1, 8)
+        val maxScrolls = action.maxScrolls.coerceIn(1, 10)
         var lastFp = ""
         for (attempt in 0..maxScrolls) {
             val liveSnap = captureSnapshot(includeScreenshot = false, forceFresh = true)

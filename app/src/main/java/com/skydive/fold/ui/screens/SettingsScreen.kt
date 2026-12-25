@@ -26,6 +26,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -59,6 +60,24 @@ import com.skydive.fold.ui.theme.SkydiveIcons
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+
+private data class GeminiVoiceOption(
+    val id: String,
+    val title: String,
+    val detail: String
+)
+
+private val GeminiVoiceOptions = listOf(
+    GeminiVoiceOption("Aoede", "Aoede", "เสียงผู้หญิง อบอุ่น นุ่มนวล เป็นธรรมชาติ"),
+    GeminiVoiceOption("Puck", "Puck", "เสียงผู้ชาย สดใส กระฉับกระเฉง มีชีวิตชีวา"),
+    GeminiVoiceOption("Kore", "Kore", "เสียงผู้หญิง มั่นคง ชัดเจน กระชับ"),
+    GeminiVoiceOption("Fenrir", "Fenrir", "เสียงผู้ชาย คึกคัก เข้มข้น มีพลัง"),
+    GeminiVoiceOption("Charon", "Charon", "เสียงผู้ชาย ทุ้มลึก น่าเชื่อถือ"),
+    GeminiVoiceOption("Leda", "Leda", "เสียงผู้หญิง อ่อนเยาว์ สดใส อ่อนหวาน"),
+    GeminiVoiceOption("Orus", "Orus", "เสียงผู้ชาย หนักแน่น มั่นใจ"),
+    GeminiVoiceOption("Zephyr", "Zephyr", "เสียงผู้หญิง ร่าเริง สว่างใส")
+)
+
 /**
  * Skydive Fold 4.0 — Ultra-Clean Single-Engine Settings Screen (Google Gemini Live + Layer 0 Local).
  */
@@ -78,6 +97,11 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
     var showKey by remember { mutableStateOf(false) }
     var testMsg by remember { mutableStateOf<String?>(null) }
     var testOk by remember { mutableStateOf<Boolean?>(null) }
+    val voicePreview = SkydiveApp.instance.voicePreview
+    val previewState by voicePreview.state.collectAsState()
+    DisposableEffect(Unit) {
+        onDispose { voicePreview.stop() }
+    }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -180,22 +204,68 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
             )
 
             Spacer(modifier = Modifier.height(12.dp))
-            Text("เสียงผู้ช่วยสกายน้อย", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+            Text("เสียงผู้ช่วยสกายน้อย (Gemini Live)", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+            val currentVoice = GeminiVoiceOptions.firstOrNull { it.id == config.geminiLiveVoice }
+                ?: GeminiVoiceOptions.first()
+            Text(
+                text = "${currentVoice.id} · ${currentVoice.detail}",
+                style = MaterialTheme.typography.bodySmall,
+                color = ext.textSecondary
+            )
             Spacer(modifier = Modifier.height(6.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            Column(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(ext.surfaceElevated)
                     .padding(4.dp)
             ) {
-                listOf("Aoede", "Puck", "Kore", "Fenrir").forEach { voice ->
-                    BoxChip(
-                        label = voice,
-                        selected = config.geminiLiveVoice == voice,
-                        modifier = Modifier.weight(1f),
-                        onClick = { store.update { it.copy(geminiLiveVoice = voice) } }
+                GeminiVoiceOptions.chunked(4).forEach { rowVoices ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        rowVoices.forEach { voice ->
+                            BoxChip(
+                                label = voice.title,
+                                selected = config.geminiLiveVoice == voice.id,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    voicePreview.stop()
+                                    store.update { it.copy(geminiLiveVoice = voice.id) }
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        if (previewState.isBusy || previewState.isPlaying) {
+                            voicePreview.stop()
+                        } else {
+                            voicePreview.preview(config.geminiApiKey, config.geminiLiveVoice)
+                        }
+                    }
+                ) {
+                    Text(
+                        text = if (previewState.isBusy || previewState.isPlaying) "หยุดทดสอบ" else "ทดสอบเสียง ${currentVoice.id}",
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                if (previewState.status.isNotBlank()) {
+                    Text(
+                        text = previewState.status,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (previewState.isError) SkydiveColors.Rose else ext.textSecondary,
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }

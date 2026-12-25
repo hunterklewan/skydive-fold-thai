@@ -245,6 +245,10 @@ class GeminiLiveEngine(
 
     private var candidateModels: List<String> = emptyList()
     private var candidateIndex = 0
+    @Volatile private var wsRecoverAttempts = 0
+    @Volatile private var wsRecoverInFlight = false
+    @Volatile private var wsSessionOpenedAtMs = 0L
+    private var wsRecoveryJob: Job? = null
     private var includeTranscriptionInSetup = true
     private var pendingStartMic = true
     private var pendingTextOnReady: String? = null
@@ -365,6 +369,7 @@ class GeminiLiveEngine(
     }
 
     fun startSession(enableMic: Boolean = true, initialTextPrompt: String? = null) {
+        runCatching { SkydiveApp.instance.voicePreview.stop() }
         val cfg = configStore.config.value
         val apiKey = cfg.geminiApiKey.trim()
         if (apiKey.isBlank()) {
@@ -433,7 +438,13 @@ class GeminiLiveEngine(
         hasAttemptedWsFailover = false
         includeTranscriptionInSetup = true
         candidateIndex = 0
+        wsRecoverAttempts = 0
+        wsRecoverInFlight = false
+        wsSessionOpenedAtMs = 0L
         startToolQueueWorker()
+        if (!initialTextPrompt.isNullOrBlank()) {
+            turnActionTracker.onUserSpeech("initial_prompt", initialTextPrompt)
+        }
 
         _state.value = LiveSessionState(
             status = LiveConnectionStatus.CONNECTING,
@@ -776,7 +787,7 @@ class GeminiLiveEngine(
                             if (isActive && !isStoppingManually) connectNextWsCandidate(apiKey)
                         }
                     } else if (_state.value.isActive && !isStoppingManually) {
-                        stopSession(reason.ifBlank { "" })
+                        recoverWebSocket(apiKey, reason.ifBlank { "connection closed" })
                     }
                 }
 
@@ -784,18 +795,73 @@ class GeminiLiveEngine(
                     if (ws !== webSocket || isStoppingManually) return
                     if (!setupCompleted && _state.value.status == LiveConnectionStatus.CONNECTING) {
                         handleWsPreSetupFailure(apiKey, response?.code ?: -1, t.message.orEmpty())
+                    } else if (_state.value.isActive && !isStoppingManually) {
+                        recoverWebSocket(apiKey, t.message ?: "network failure")
                     } else {
-                        teardownTransportResources()
-                        SkydiveLiveForegroundService.stop(context)
-                        _state.value = LiveSessionState(
-                            status = LiveConnectionStatus.ERROR,
-                            errorMessage = "การเชื่อมต่อ Live หลุด: ${t.message?.take(70)}"
-                        )
-                        onSyncOrchestratorPhase?.invoke(AgentPhase.ERROR, "การเชื่อมต่อหลุด", "")
+                        failWebSocketSession("การเชื่อมต่อ Live หลุด: ${t.message?.take(70)}")
                     }
                 }
             }
         )
+    }
+
+    /**
+     * Make an active Live session resilient to transient WebSocket drops instead of silently
+     * killing an in-progress multi-step task. Reconnect up to 3 times with backoff while
+     * keeping the user's turn text, action tracker and session scratchpad intact.
+     */
+    private fun recoverWebSocket(apiKey: String, reason: String) {
+        if (isStoppingManually || !_state.value.isActive || activeTransport == LiveTransportKind.WEBRTC) return
+        if (wsRecoverInFlight) return
+        val now = System.currentTimeMillis()
+        if (wsSessionOpenedAtMs > 0L && now - wsSessionOpenedAtMs > 60_000L) {
+            wsRecoverAttempts = 0
+        }
+        if (wsRecoverAttempts >= 3) {
+            failWebSocketSession("การเชื่อมต่อ Live หลุดหลายครั้ง — แตะออร์บเพื่อเชื่อมต่อใหม่ (${reason.take(48)})")
+            return
+        }
+        wsRecoverAttempts += 1
+        wsRecoverInFlight = true
+        val attempt = wsRecoverAttempts
+        Log.w(TAG, "WS dropped (${reason.take(80)}), recovering attempt $attempt/3")
+        setupCompleted = false
+        activeTransport = LiveTransportKind.NONE
+        val oldWs = webSocket
+        webSocket = null
+        runCatching { oldWs?.close(1000, "reconnecting") }
+        flushAudioPlayer()
+        micJob?.cancel()
+        micJob = null
+        screenStreamJob?.cancel()
+        screenStreamJob = null
+        _state.update {
+            it.copy(
+                status = LiveConnectionStatus.CONNECTING,
+                transport = LiveTransportKind.WEBSOCKET,
+                toolStatus = "เชื่อมต่อ Live ใหม่... ($attempt/3)"
+            )
+        }
+        wsRecoveryJob?.cancel()
+        wsRecoveryJob = scope.launch {
+            delay(450L * attempt)
+            wsRecoverInFlight = false
+            if (_state.value.isActive && !isStoppingManually && setupCompleted.not()) {
+                connectNextWsCandidate(apiKey)
+            }
+        }
+    }
+
+    private fun failWebSocketSession(message: String) {
+        isStoppingManually = true
+        wsRecoverInFlight = false
+        teardownTransportResources()
+        SkydiveLiveForegroundService.stop(context)
+        _state.value = LiveSessionState(
+            status = LiveConnectionStatus.ERROR,
+            errorMessage = message
+        )
+        onSyncOrchestratorPhase?.invoke(AgentPhase.ERROR, "การเชื่อมต่อหลุด", "")
     }
 
     private fun handleWsPreSetupFailure(apiKey: String, code: Int, reason: String) {
@@ -820,6 +886,9 @@ class GeminiLiveEngine(
 
         if (root.containsKey("setupComplete")) {
             setupCompleted = true
+            wsRecoverInFlight = false
+            wsRecoverAttempts = 0
+            wsSessionOpenedAtMs = System.currentTimeMillis()
             activeTransport = LiveTransportKind.WEBSOCKET
             lastActivityAtMs = System.currentTimeMillis()
             Log.i(TAG, "WEBSOCKET LIVE READY! model=${_state.value.activeModel}")
@@ -862,9 +931,12 @@ class GeminiLiveEngine(
             if (calls.isNotEmpty()) {
                 val nowMs = System.currentTimeMillis()
                 val postToolGrace = postToolContinuationUntilMs > 0L && nowMs <= postToolContinuationUntilMs
+                // Never let a stale post-tool flag authorize tools forever after the grace expired.
+                val awaitingActive = awaitingPostToolReply && postToolGrace
+                if (awaitingPostToolReply && !postToolGrace) awaitingPostToolReply = false
                 val authorized = LiveSpeechPolicy.isToolCallAuthorized(
                     hasAuthorizedUserTurn = hasAuthorizedUserTurn,
-                    awaitingPostToolChain = awaitingPostToolReply,
+                    awaitingPostToolChain = awaitingActive,
                     includeTranscription = includeTranscriptionInSetup,
                     lastGenuineMicSpeechAtMs = lastGenuineMicSpeechAtMs,
                     lastTurnResetAtMs = lastTurnResetAtMs,
@@ -1004,8 +1076,16 @@ class GeminiLiveEngine(
                 suppressInterruptedTurnTail = false
                 suppressInterruptedTurnTailUntilMs = 0L
                 hasAuthorizedUserTurn = false
-                awaitingPostToolReply = false
-                lastTurnResetAtMs = System.currentTimeMillis()
+                val nowDoneMs = System.currentTimeMillis()
+                if (postToolContinuationUntilMs > nowDoneMs) {
+                    // A tool chain may still be mid-flight (or its toolCall arrives right after
+                    // turnComplete). Preserve continuation authorization until the grace expires.
+                    awaitingPostToolReply = true
+                } else {
+                    postToolContinuationUntilMs = 0L
+                    awaitingPostToolReply = false
+                }
+                lastTurnResetAtMs = nowDoneMs
             }
         }
     }
@@ -1128,6 +1208,9 @@ class GeminiLiveEngine(
         pendingConfirmDeferred = null
         connectJob?.cancel()
         connectJob = null
+        wsRecoveryJob?.cancel()
+        wsRecoveryJob = null
+        wsRecoverInFlight = false
         micJob?.cancel()
         micJob = null
         screenStreamJob?.cancel()
@@ -1281,7 +1364,9 @@ class GeminiLiveEngine(
                     hadNonBlockedTool = true
                 }
 
-                if (name == "end_live_session") {
+                if (name == "end_live_session" && !isBlockedDuplicate &&
+                    turnActionTracker.isExplicitSessionStopTurn()
+                ) {
                     shouldCloseSessionAfter = true
                 }
 
@@ -1304,8 +1389,12 @@ class GeminiLiveEngine(
             }
         } finally {
             isExecutingTool = false
+            val nowMs = System.currentTimeMillis()
             if (hadNonBlockedTool) {
-                postToolContinuationUntilMs = System.currentTimeMillis() + if (turnActionTracker.isMultiStepTurnActive()) 15_000L else 6_000L
+                postToolContinuationUntilMs = nowMs + if (turnActionTracker.isMultiStepTurnActive() || turnActionTracker.isContinuousScrollTurn()) 60_000L else 30_000L
+                awaitingPostToolReply = true
+            } else if (postToolContinuationUntilMs > nowMs && !turnActionTracker.isExplicitSessionStopTurn()) {
+                // A blocked duplicate must never cut off a still-authorized multi-step chain.
                 awaitingPostToolReply = true
             } else {
                 postToolContinuationUntilMs = 0L
@@ -1562,10 +1651,27 @@ class GeminiLiveEngine(
                     "long", "jauh", "ยาว" -> 0.72f
                     else -> 0.50f
                 }
-                val repeat = (args["repeat"]?.jsonPrimitive?.intOrNull ?: 1).coerceIn(1, 4)
+                val requestedRepeat = args["repeat"]?.jsonPrimitive?.intOrNull ?: 1
+                val explicitRepeat = turnActionTracker.explicitRepeatCountOrNull()
+                val continuousScroll = turnActionTracker.isContinuousScrollTurn()
+                val repeat = when {
+                    explicitRepeat != null -> explicitRepeat.coerceIn(1, 8)
+                    continuousScroll -> maxOf(requestedRepeat, 4).coerceIn(1, 8)
+                    else -> requestedRepeat.coerceIn(1, 8)
+                }
                 val pane = args["pane"]?.jsonPrimitive?.contentOrNull ?: "full"
-                val guard = turnActionTracker.checkAndRecord("swipe_screen", snap.packageName, argKey = dir.name)
-                if (!guard.allowed) return guard.blockReason
+                val guard = turnActionTracker.checkAndRecord(
+                    "swipe_screen",
+                    snap.packageName,
+                    argKey = dir.name,
+                    cost = repeat
+                )
+                if (!guard.allowed) {
+                    val note = if (turnActionTracker.isMultiStepTurnActive() || turnActionTracker.isContinuousScrollTurn()) {
+                        " — ตรวจหน้าจอล่าสุดแล้วทำขั้นถัดไปด้วย action อื่นหรือรายงานผล"
+                    } else ""
+                    return guard.blockReason + note
+                }
 
                 val action = AgentAction.Swipe(dir, distanceFraction = dist, repeat = repeat, pane = pane)
                 onGlidingCursorAction?.invoke(action, snap)
@@ -1584,7 +1690,7 @@ class GeminiLiveEngine(
                 } else {
                     SwipeDirection.DOWN
                 }
-                val maxScrolls = (args["max_scrolls"]?.jsonPrimitive?.intOrNull ?: 5).coerceIn(1, 7)
+                val maxScrolls = (args["max_scrolls"]?.jsonPrimitive?.intOrNull ?: 5).coerceIn(1, 10)
                 val tapWhenFound = args["tap_when_found"]?.jsonPrimitive?.booleanOrNull ?: true
                 val pane = args["pane"]?.jsonPrimitive?.contentOrNull ?: "full"
                 val action = AgentAction.ScrollAndFind(query, dir, maxScrolls, tapWhenFound, pane)
@@ -1701,6 +1807,9 @@ class GeminiLiveEngine(
             }
 
             "end_live_session" -> {
+                if (!turnActionTracker.isExplicitSessionStopTurn()) {
+                    return "ACTION_BLOCKED: ผู้ใช้ยังไม่ได้สั่งหยุดหรือปิดเซสชัน ห้ามปิด Live เอง — ทำงานต่อจนจบหรือรายงานผลแล้วรอคำสั่ง"
+                }
                 val snooze = args["snooze_minutes"]?.jsonPrimitive?.intOrNull
                 if (snooze != null && snooze in 1..180) {
                     WakeWordForegroundService.snoozeForMinutes(snooze)
@@ -1834,7 +1943,8 @@ class GeminiLiveEngine(
    - ปิด / หยุด / พักวิดีโอ YouTube (เต็มจอ, mini-player หรือ PiP): เรียก `device_control(control="close_pip")` หรือ `media_pause` ทันที
 3. ทำตามคำสั่งผู้ใช้เท่านั้น: ห้ามเรียก tool ใด ๆ หากผู้ใช้ยังไม่มีคำสั่งใหม่ (ไม่ต้องสนเสียงสื่อ/ทีวีรอบข้าง)
 4. ความจำใช้งานในเซสชันและการค้นหาราคาถูกที่สุด:
-   - หากผู้ใช้ขอเพียง "เลื่อนลง" / "ปัดขึ้น": ทำ **`swipe_screen` 1 ครั้ง** แล้ว **หยุด**! จะทำหลายขั้นต่อเมื่อผู้ใช้พูดชัดว่า *"หาที่ถูกที่สุด"*, *"เลื่อนไปเรื่อย ๆ จนเจอ"*, *"ทีละโฟลเดอร์"*, *"ทุกอัน"* หรือระบุจำนวนครั้ง (และบันทึกสิ่งที่พบสำคัญผ่าน `session_note` เพื่อไม่ลืมเมื่อสลับแอป)
+   - หากผู้ใช้ขอเพียง "เลื่อนลง" / "ปัดขึ้น" ครั้งเดียว: ทำ **`swipe_screen` 1 ครั้ง** แล้ว **หยุด**!
+   - หากผู้ใช้สั่งเลื่อนต่อเนื่อง เช่น *"เลื่อนไปเรื่อย ๆ"*, *"เลื่อนลงจนสุด"*, *"เลื่อนหาสินค้าถูกที่สุด"*, *"ทีละโฟลเดอร์"*, *"ทุกอัน"*, *"จนเจอ"* หรือระบุจำนวนครั้ง: ให้ใช้ `swipe_screen` โดยตั้ง `repeat` ตามจำนวน (1..8) หรืออย่างน้อย 4 เมื่อเป็นงานต่อเนื่อง แล้วตรวจหน้าจอ/ทำขั้นถัดไปต่อเนื่องจนครบจริง (และบันทึกสิ่งที่พบสำคัญผ่าน `session_note` เพื่อไม่ลืมเมื่อสลับแอป) **ห้ามพูดว่า "กำลังเลื่อน" ซ้ำ ๆ โดยไม่เรียก tool**
    - เมื่อถูกขอให้หาราคาถูกที่สุดในอีคอมเมิร์ซ ให้กดตัวกรอง **"ราคาถูก" / "ถูกที่สุด"** หากมี แล้วบันทึกราคาถูกที่สุดใน `session_note`
 5. อ้างอิงหน้าจอและ UI แม่นยำ: คุณเห็นหน้าจอผู้ใช้แบบเรียลไทม์พร้อมไม้บรรทัดพิกัด 0..1000 ทั้งสี่ขอบจอ สำหรับปุ่มมาตรฐานในแอปให้ใช้ `inspect_screen` ก่อน `tap_element` (ห้ามเดา `som_id` เก่าจากหน้าจอก่อนหน้า!) สำหรับเกม แคนวาส แผนที่ หรือไอคอนที่ไม่มีป้าย ให้ใช้ `tap_xy` / `drag_xy` (`0..1000`) อ้างอิงไม้บรรทัดขอบจอ
 6. พิมพ์และส่งข้อความอย่างซื่อสัตย์ (ต่อต้านการมโน):
@@ -2013,7 +2123,7 @@ class GeminiLiveEngine(
                 mapOf(
                     "direction" to ("STRING" to "down, up, left, or right"),
                     "amount" to ("STRING" to "short, medium, or long"),
-                    "repeat" to ("INTEGER" to "1..4"),
+                    "repeat" to ("INTEGER" to "1..8 swipes per call; use at least 4 for continuous/until-found scrolling"),
                     "pane" to ("STRING" to "full, left, or right")
                 ),
                 listOf("direction")
@@ -2026,7 +2136,7 @@ class GeminiLiveEngine(
                 mapOf(
                     "query" to ("STRING" to "Text or contact name to find"),
                     "direction" to ("STRING" to "down or up"),
-                    "max_scrolls" to ("INTEGER" to "1..7 (default 5)"),
+                    "max_scrolls" to ("INTEGER" to "1..10 (default 5)"),
                     "tap_when_found" to ("BOOLEAN" to "True to tap immediately once found"),
                     "pane" to ("STRING" to "full, left, or right")
                 ),
@@ -2330,6 +2440,7 @@ class GeminiLiveEngine(
     }
 
     private fun initAudioPlayer() {
+        if (audioTrack != null && audioEventQueue != null) return
         val sampleRate = 24000
         val minBuf = AudioTrack.getMinBufferSize(
             sampleRate,

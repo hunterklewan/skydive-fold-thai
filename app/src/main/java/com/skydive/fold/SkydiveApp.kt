@@ -11,6 +11,7 @@ import com.skydive.fold.core.memory.ThreeTierMemoryManager
 import com.skydive.fold.core.perception.MediaProjectionVisionEngine
 import com.skydive.fold.core.routing.AgentOrchestrator
 import com.skydive.fold.core.shizuku.ShizukuBridge
+import com.skydive.fold.core.voice.GeminiVoicePreview
 import com.skydive.fold.core.voice.VoiceController
 
 class SkydiveApp : Application() {
@@ -33,6 +34,7 @@ class SkydiveApp : Application() {
         private set
     lateinit var liveEngine: GeminiLiveEngine
         private set
+    val voicePreview: GeminiVoicePreview by lazy { GeminiVoicePreview(this) }
 
     override fun onCreate() {
         super.onCreate()

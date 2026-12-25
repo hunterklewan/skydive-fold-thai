@@ -38,8 +38,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/NongSkyTH-4.3.0-arm64.apk
-          sha256sum dist/NongSkyTH-4.3.0-arm64.apk | awk '{print $1}' > dist/NongSkyTH-4.3.0-arm64.apk.sha256
+          cp app/build/outputs/apk/release/app-release.apk dist/NongSkyTH-4.3.1-arm64.apk
+          sha256sum dist/NongSkyTH-4.3.1-arm64.apk | awk '{print $1}' > dist/NongSkyTH-4.3.1-arm64.apk.sha256
           ls -la dist
           cat dist/*.sha256
 
@@ -54,8 +54,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="nong-sky-th-v4.3.0-${GITHUB_RUN_NUMBER}"
-          gh release create "$tag" dist/NongSkyTH-4.3.0-arm64.apk dist/NongSkyTH-4.3.0-arm64.apk.sha256 \
-            --title "สกายน้อย (Nong Sky) 4.3.0 — Gemini 4 Live WS + Flash Lite 3.1 + Thai lock + wake word" \
-            --notes "Gemini 4 Live over Bidi WebSocket (65K TPM free) as primary Live model, Gemini 3.1 Flash Lite added to classic cascade (Flash Lite focused), hard Thai language lock (speechConfig.languageCode th-TH + stricter prompt), wake word phonetic variants/threshold tuning with status UI, plus always-on Joyride cursor, multi-step continuous tasks, auto-learning memory_save and Shizuku authorization fix."
+          tag="nong-sky-th-v4.3.1-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" dist/NongSkyTH-4.3.1-arm64.apk dist/NongSkyTH-4.3.1-arm64.apk.sha256 \
+            --title "สกายน้อย (Nong Sky) 4.3.1 — Live ไม่หลุดกลางงาน + เลื่อนต่อเนื่อง + ปรับเสียง/ทดสอบเสียง + Sky พับเป็นสามเหลี่ยมแบบ Joyride" \
+            --notes "แก้ปัญหาสั่งงานแล้ว Live หยุดกลางทาง: auto-reconnect WebSocket สูงสุด 3 ครั้งพร้อมคงสถานะงาน, ผ่อนเกรซ multi-step 30-60 วิ, end_live_session ปิดเฉพาะเมื่อผู้ใช้สั่งหยุดจริง, กันคำพูดทั่วไปอย่าง จนพอแล้ว ไปตัดเซสชัน; เลื่อนหน้าจอต่อเนื่องได้จริงด้วย repeat สูงสุด 8 ครั้งต่อคำสั่งและตัวคูณต่อเนื่องอัตโนมัติ (ไม่เลื่อนครั้งเดียวแล้วพูดซ้ำ); เพิ่มตัวเลือกเสียง Gemini Live ครบ 8 เสียง (Aoede, Puck, Kore, Fenrir, Charon, Leda, Orus, Zephyr) พร้อมปุ่มทดสอบเสียงจริงผ่าน Live WebSocket และเล่นเสียงตัวอย่าง; ตัว Sky เดียวค่อย ๆ บีบจากวงกลมเป็นสามเหลี่ยมมนตอนแตะ/เปิด Live ไม่วาร์ป/ไม่สลับรูป, เพิ่มจุดสแตนบายแบบ Joyride และปรับตัวอักษร/ปุ่มแคปซูล/การ์ดเป็นสไตล์ Joyride ทั้งหมด; คงความจำออโต้และงานหลายขั้นตอนเดิม"
           echo "RELEASE_TAG=$tag" >> "$GITHUB_STEP_SUMMARY"

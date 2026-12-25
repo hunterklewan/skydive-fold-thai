@@ -106,8 +106,9 @@ object LiveSpeechPolicy {
     )
 
     private val stopExclusionActionRegex = Regex(
-        "\\b(cari|search|putar|play|mainkan|ketik|tulis|kirim|balas|lagu|musik|video|film|youtube|spotify|tokopedia|shopee|pesan)\\b|" +
-            "(ค้นหา|เล่น|พิมพ์|ส่ง|ตอบ|เพลง|วิดีโอ|หนัง|ยูทูบ)"
+        "\\b(cari|search|putar|play|mainkan|ketik|tulis|kirim|balas|lagu|musik|video|film|youtube|spotify|tokopedia|shopee|pesan|scroll|swipe|geser|buka|hapus)\\b|" +
+            "(ค้นหา|เล่น|พิมพ์|ส่ง|ตอบ|เพลง|วิดีโอ|หนัง|ยูทูบ|เลื่อนหน้าจอ|ปัดหน้าจอ|ปัดซ้าย|ปัดขวา|ปัดขึ้น|ปัดลง|เปิดแอป|ปิดแอป|ซื้อสินค้า|สั่งซื้อ)" +
+            "|(อย่า|ห้าม|ไม่ต้อง)\\s*(หยุด|เลิก)|\\b(jangan|don'?t|do\\s+not)\\s+(stop|berhenti)\\b"
     )
 
     private val stopListeningCommandPatterns = listOf(
@@ -117,11 +118,10 @@ object LiveSpeechPolicy {
         Regex("\\b(diam|diem|tidur|istirahat)\\s+(dulu|ya|sebentar|selama|sky|orb)\\b"),
         Regex("^(tutup\\s+sesi|matikan\\s+live|matikan\\s+sky|dadah|bye|bye\\s+sky|stop\\s+listening|go\\s+to\\s+sleep|mute\\s+yourself)[.!?,\\s]*$"),
         Regex("\\b(stop\\s+listening|pause\\s+listening|mute\\s+mic|turn\\s+off\\s+listening|go\\s+to\\s+sleep)\\b"),
-        // Thai stop-listening commands (unbounded: Thai script has no \\b word boundaries)
-        Regex("(หยุดฟัง|เลิกฟัง|เงียบ|ปิดไมค์|ปิดไมโครโฟน|ปิดเสียง|ไปนอน|สกายหยุด|หยุดก่อน|พอแล้ว|หยุดได้แล้ว|ไม่ต้องฟัง)"),
-        Regex("(สกาย|สกายโฟลด์|sky|orb)\\s*(หยุด|เงียบ|นอน|ปิด|พัก|พอ)"),
-        Regex("(หยุดฟัง|เงียบ|พัก)\\s*(?:สักครู่|แป๊บ|หน่อย|ก่อน|\\d+)"),
-        Regex("\\b(sky|skydive|orb)\\s+(diam|diem|berhenti|stop|tidur|istirahat|matikan|tutup|selesai|cukup)\\b")
+        // Thai stop-listening commands: anchored whole short utterance so task content
+        // ("เลื่อนหน้าจอจนพอแล้ว", "อย่าหยุดฟัง", etc.) never kills an active Live session.
+        Regex("^(?:สกาย(?:น้อย|โฟลด์)?\\s*)?(?:หยุดฟัง|เลิกฟัง|หยุด|พอแล้ว|พอ|เงียบ|เงียบก่อน|ไปนอน|ปิดไมค์|ปิดไมโครโฟน|ปิดเสียง|ปิดสกาย(?:น้อย)?|ปิด\\s*live|ปิดเซสชัน|ไม่ต้องฟัง|หยุดได้แล้ว|หยุดก่อน|พักก่อน|พัก|สกายหยุด)(?:\\s*(?:สักครู่|แป๊บ|หน่อย|ก่อน|ได้แล้ว|นะ|น่ะ|ครับ|ค่ะ|คะ|เถอะ|เลย|แล้ว|ด้วย|\\d{1,3}\\s*(?:นาที|ชั่วโมง)))*[.!?,ฃๆ\\s]*$"),
+        Regex("^(?:สกาย(?:น้อย|โฟลด์)?|sky|orb)\\s*(?:หยุด|เงียบ|นอน|ปิด|พัก|พอ)(?:\\s*(?:สักครู่|แป๊บ|หน่อย|ก่อน|ได้แล้ว|นะ|ครับ|ค่ะ|คะ|\\d{1,3}\\s*(?:นาที|ชั่วโมง)))*[.!?,ฃๆ\\s]*$")
     )
 
     private val cancelTaskCommandPatterns = listOf(
@@ -168,6 +168,9 @@ object LiveSpeechPolicy {
     fun parseStopListeningCommand(userUtterance: String): StopListeningMatch? {
         val clean = normalizeSpeech(userUtterance)
         if (clean.length < 2) return null
+        // A genuine stop command is a short utterance. Long task speech (e.g. a full scrolling
+        // instruction that happens to contain "จนพอแล้ว") must never terminate the Live session.
+        if (clean.length > 96) return null
         if (stopExclusionActionRegex.containsMatchIn(clean)) return null
         val matched = stopListeningCommandPatterns.firstOrNull { it.containsMatchIn(clean) } ?: return null
         return StopListeningMatch(
@@ -861,7 +864,8 @@ class LiveTurnActionTracker {
         val argKey: String,
         val xNorm: Int,
         val yNorm: Int,
-        val atMs: Long
+        val atMs: Long,
+        val cost: Int = 1
     )
 
     private val lock = Any()
@@ -898,7 +902,8 @@ class LiveTurnActionTracker {
         argKey: String = "",
         xNorm: Int = -1,
         yNorm: Int = -1,
-        nowMs: Long = System.currentTimeMillis()
+        nowMs: Long = System.currentTimeMillis(),
+        cost: Int = 1
     ): Decision = synchronized(lock) {
         val normPkg = packageName.trim().lowercase(Locale.ROOT)
         val normKey = argKey.trim().lowercase(Locale.ROOT)
@@ -908,8 +913,8 @@ class LiveTurnActionTracker {
         when (toolName) {
             "system_key" -> {
                 val maxAllowed = when {
-                    explicitCount != null -> explicitCount.coerceIn(1, 8)
-                    multiStepIntent -> 12
+                    explicitCount != null -> explicitCount.coerceIn(1, 10)
+                    multiStepIntent -> 14
                     else -> 1
                 }
                 val sameKeyCount = actionsInTurn.count { it.toolName == "system_key" && it.argKey == normKey }
@@ -924,16 +929,18 @@ class LiveTurnActionTracker {
             "swipe_screen" -> {
                 val multiScrollIntent = hasMultiScrollIntent(currentTurnText)
                 val maxAllowed = when {
-                    explicitCount != null -> explicitCount.coerceIn(1, 8)
-                    multiStepIntent -> 15
-                    multiScrollIntent -> 4
-                    else -> 1
+                    explicitCount != null -> explicitCount.coerceIn(1, 10)
+                    multiStepIntent -> 24
+                    multiScrollIntent -> 12
+                    else -> 4
                 }
-                val sameDirCount = actionsInTurn.count { it.toolName == "swipe_screen" && it.argKey == normKey }
+                val sameDirCount = actionsInTurn
+                    .filter { it.toolName == "swipe_screen" && it.argKey == normKey }
+                    .sumOf { it.cost.coerceAtLeast(1) }
                 if (sameDirCount >= maxAllowed) {
                     return Decision(
                         allowed = false,
-                        blockReason = "ACTION_ALREADY_DONE: เลื่อนหน้าจอไปทาง '$normKey' แล้ว ${sameDirCount}x และได้ส่งหน้าจอล่าสุดแล้ว หยุดเลื่อนตอนนี้และรอคำสั่งผู้ใช้"
+                        blockReason = "ACTION_ALREADY_DONE: เลื่อนหน้าจอไปทาง '$normKey' ครบ $sameDirCount ครั้งตามคำสั่งนี้แล้ว และได้ส่งหน้าจอล่าสุดแล้ว หยุดเลื่อนตอนนี้และรอคำสั่งผู้ใช้"
                     )
                 }
             }
@@ -1037,19 +1044,33 @@ class LiveTurnActionTracker {
                 argKey = normKey,
                 xNorm = xNorm,
                 yNorm = yNorm,
-                atMs = nowMs
+                atMs = nowMs,
+                cost = if (toolName == "swipe_screen") cost.coerceAtLeast(1) else 1
             )
         )
         return@synchronized Decision(allowed = true)
     }
 
+    fun explicitRepeatCountOrNull(): Int? = synchronized(lock) {
+        extractExplicitRepeatCount(currentTurnText)
+    }
+
+    fun isContinuousScrollTurn(): Boolean = synchronized(lock) {
+        val text = currentTurnText
+        hasMultiStepIntent(text) || hasMultiScrollIntent(text)
+    }
+
+    fun isExplicitSessionStopTurn(): Boolean = synchronized(lock) {
+        LiveSpeechPolicy.parseStopListeningCommand(currentTurnText) != null
+    }
+
     private fun extractExplicitRepeatCount(raw: String): Int? {
         val clean = raw.lowercase(Locale.ROOT)
-        Regex("\\b(\\d)\\s*(?:kali|x)\\b").find(clean)?.let { m ->
-            return m.groupValues[1].toIntOrNull()?.coerceIn(1, 5)
+        Regex("\\b(\\d{1,2})\\s*(?:kali|x)\\b").find(clean)?.let { m ->
+            return m.groupValues[1].toIntOrNull()?.coerceIn(1, 10)
         }
-        Regex("(\\d)\\s*(?:ครั้ง|รอบ)").find(clean)?.let { m ->
-            return m.groupValues[1].toIntOrNull()?.coerceIn(1, 5)
+        Regex("(\\d{1,2})\\s*(?:ครั้ง|รอบ)").find(clean)?.let { m ->
+            return m.groupValues[1].toIntOrNull()?.coerceIn(1, 10)
         }
         return when {
             Regex("\\bdua\\s+kali\\b").containsMatchIn(clean) -> 2
@@ -1071,17 +1092,17 @@ class LiveTurnActionTracker {
     private fun hasMultiStepIntent(raw: String): Boolean {
         val clean = raw.lowercase(Locale.ROOT)
         return Regex(
-            "(ทีละ|ทุก\\s*(?:อัน|รายการ|โฟลเดอร์|แฟ้ม|ไฟล์|หน้า|แอป|ครั้ง|ขั้น|ตอน|รอบ|จุด)|ทั้งหมด|ทั้งสิ้น|จนครบ|จนเสร็จ|จนกว่าจะ|ไปเรื่อย|ต่อเนื่อง|วนซ้ำ|หลาย\\s*(?:ขั้น|อัน|รายการ|รอบ|ครั้ง|โฟลเดอร์|หน้า)|เป็นชุด|ตามลำดับ|แต่ละ|ทุกๆ|ไล่|ค้นหา.{0,12}(?:ทีละ|ทั้งหมด|ทุก|ให้ครบ)|ทำ.{0,10}ให้ครบ|ครบทุก|" +
-                "semua|setiap|satu\\s+per\\s+satu|sampai\\s+(?:selesai|ketemu|habis)|terus(?:\\s+mencari)?|berulang|" +
-                "each|every|one\\s+by\\s+one|step\\s+by\\s+step|all\\s+(?:folders|files|items|of)|until\\s+(?:done|found|complete)|keep\\s+going|continue|loop)"
+            "(ทีละ|ทุก\\s*(?:อัน|รายการ|โฟลเดอร์|แฟ้ม|ไฟล์|หน้า|แอป|ครั้ง|ขั้น|ตอน|รอบ|จุด|อย่าง)|ทั้งหมด|ทั้งสิ้น|จนครบ|จนเสร็จ|จนกว่าจะ|จนกว่าจะเจอ|จนเจอ|จนสุด|จนถึง|ไปเรื่อย|เรื่อยๆ|เรื่อย ๆ|ต่อเนื่อง|ต่อไป|ทำต่อ|ไปต่อ|อย่าหยุด|ไม่ต้องหยุด|วนซ้ำ|ซ้ำๆ|หลาย\\s*(?:ขั้น|อัน|รายการ|รอบ|ครั้ง|โฟลเดอร์|หน้า)|เป็นชุด|ตามลำดับ|แต่ละ|ทุกๆ|ไล่|ค้นหา.{0,12}(?:ทีละ|ทั้งหมด|ทุก|ให้ครบ)|ทำ.{0,10}ให้ครบ|ครบทุก|ยาวๆ|ยาว ๆ|" +
+                "semua|setiap|satu\\s+per\\s+satu|sampai\\s+(?:selesai|ketemu|habis|akhir|bawah|atas)|terus(?:\\s+mencari)?|berulang|jangan\\s+berhenti|" +
+                "each|every|one\\s+by\\s+one|step\\s+by\\s+step|all\\s+(?:folders|files|items|of)|until\\s+(?:done|found|complete|the\\s+end|bottom|top)|keep\\s+(?:going|scrolling)|continuous|continuously|repeatedly|scroll\\s+(?:all|down|up)\\s+until|do\\s+not\\s+stop|don'?t\\s+stop|more|loop)"
         ).containsMatchIn(clean)
     }
 
     private fun hasMultiScrollIntent(raw: String): Boolean {
         if (hasMultiStepIntent(raw)) return true
         val clean = raw.lowercase(Locale.ROOT)
-        return Regex("\\b(terus|sampai\\s+(?:bawah|atas|ketemu)|termurah|paling\\s+murah|bandingkan|cari\\s+harga|semua)\\b|" +
-            "(จนกว่าจะเจอ|ถูกที่สุด|ราคาถูก|เปรียบเทียบ|หาทั้งหมด|ทั้งหมด|ต่อไปเรื่อย)")
+        return Regex("\\b(terus|sampai\\s+(?:bawah|atas|ketemu|akhir)|termurah|paling\\s+murah|bandingkan|cari\\s+harga|semua|keep\\s+scrolling|scroll\\s+(?:down|up)\\s+until|until\\s+(?:bottom|top|end|found))\\b|" +
+            "(จนกว่าจะเจอ|จนเจอ|จนสุด|จนถึงด้าน|จนกว่าจะถึง|จนถึงล่าง|จนถึงบน|ถูกที่สุด|ราคาถูก|เปรียบเทียบ|หาทั้งหมด|ทั้งหมด|ต่อไปเรื่อย|เรื่อยๆ|เรื่อย ๆ|ไปเรื่อย)")
             .containsMatchIn(clean)
     }
 }

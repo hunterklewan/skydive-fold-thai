@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -47,7 +47,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -282,6 +286,19 @@ fun SkyMascotOrbAvatar(
     val dynamicScale = 1f + (audio * 0.11f) +
         if (busy) (sin(breathPhase) * 0.028f) else (sin(breathPhase) * 0.012f)
 
+    // Single-character smooth morph: circle -> rounded triangle when tapped/live.
+    // No crossfade, no second Image, no warp/teleport: the same Sky is squeezed continuously.
+    val morphTarget = if (busy) 1f else 0f
+    val morph = remember { Animatable(morphTarget) }
+    LaunchedEffect(morphTarget) {
+        morph.animateTo(
+            targetValue = morphTarget,
+            animationSpec = tween(durationMillis = 560, easing = FastOutSlowInEasing)
+        )
+    }
+    val morphProgress = morph.value.coerceIn(0f, 1f)
+    val orbitPainter = painterResource(id = mood.drawableRes)
+
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier.size(size)
@@ -362,18 +379,115 @@ fun SkyMascotOrbAvatar(
             )
         }
 
-        Image(
-            painter = painterResource(id = mood.drawableRes),
-            contentDescription = "สกายน้อย (${mood.badgeText})",
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .size(size * 0.92f)
-                .offset { IntOffset(0, (bobDp * density).roundToInt()) }
-                .graphicsLayer {
-                    rotationZ = orbitTilt
-                    scaleX = dynamicScale
-                    scaleY = dynamicScale
+        // Same single mascot/image drawn inside an animated clip shape (circle -> rounded triangle).
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val cx = this.size.width / 2f
+            val cy = this.size.height / 2f
+            val drawSize = this.size.minDimension
+            val bobPx = bobDp.dp.toPx()
+            val shape = Path()
+            val samples = 96
+            val baseRadius = drawSize * (0.472f - 0.076f * morphProgress)
+            val triangleAmp = 0.23f * morphProgress
+            for (i in 0 until samples) {
+                val theta = (i.toFloat() / samples.toFloat()) * 2f * PI.toFloat()
+                // Three soft rounded vertices: top, lower-right, lower-left.
+                val radial = baseRadius * (1f + triangleAmp * cos(3f * (theta + PI.toFloat() / 2f)))
+                val px = cx + cos(theta) * radial
+                val py = cy + bobPx + sin(theta) * radial
+                if (i == 0) shape.moveTo(px, py) else shape.lineTo(px, py)
+            }
+            shape.close()
+
+            withTransform({
+                rotate(degrees = orbitTilt, pivot = Offset(cx, cy + bobPx))
+                scale(scaleX = dynamicScale, scaleY = dynamicScale, pivot = Offset(cx, cy + bobPx))
+            }) {
+                clipPath(shape) {
+                    translate(
+                        left = cx - drawSize / 2f,
+                        top = cy - drawSize / 2f + bobPx
+                    ) {
+                        with(orbitPainter) {
+                            draw(
+                                size = Size(drawSize, drawSize),
+                                alpha = 1f
+                            )
+                        }
+                    }
                 }
+            }
+        }
+
+        // Joyride-style "standby dot": soft sapphire pulse with white core while idle.
+        if (!busy && !isError) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val cx = this.size.width / 2f
+                val cy = this.size.height / 2f
+                val r = this.size.minDimension * 0.45f
+                val pulse = ((sin(breathPhase * 2f) + 1f) * 0.5f)
+                val dotCenter = Offset(cx + r * 0.78f, cy + r * 0.78f)
+                val dotR = 1.75.dp.toPx()
+                // Outer breathing halo
+                drawCircle(
+                    color = Color(0xFF459DFF).copy(alpha = 0.22f + 0.16f * pulse),
+                    radius = dotR * (2.15f + 0.55f * pulse),
+                    center = dotCenter
+                )
+                // Dark cut-out rim keeps the dot crisp over any background
+                drawCircle(
+                    color = Color(0xFF111111).copy(alpha = 0.92f),
+                    radius = dotR * 1.48f,
+                    center = dotCenter
+                )
+                // Bright white inner halo
+                drawCircle(
+                    color = Color(0xFFF5F5F7),
+                    radius = dotR * 0.96f,
+                    center = dotCenter
+                )
+                // Joyride blue core
+                drawCircle(
+                    color = Color(0xFF0088FF),
+                    radius = dotR * 0.62f,
+                    center = dotCenter
+                )
+            }
+        }
+    }
+}
+
+/** Small reusable Joyride standby dot (blue pulse + white core) for captions/cards. */
+@Composable
+fun JoyrideStandbyDot(
+    modifier: Modifier = Modifier,
+    size: Dp = 9.dp,
+    active: Boolean = false
+) {
+    val infinite = rememberInfiniteTransition(label = "standbyDot")
+    val pulse by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "standbyPulse"
+    )
+    Canvas(modifier = modifier.size(size)) {
+        val c = Offset(this.size.width / 2f, this.size.height / 2f)
+        val dotR = this.size.minDimension * 0.28f
+        val p = if (active) 1f else pulse
+        drawCircle(
+            color = Color(0xFF459DFF).copy(alpha = 0.20f + 0.18f * p),
+            radius = dotR * (1.75f + 0.35f * p),
+            center = c
+        )
+        drawCircle(color = Color(0xFFF5F5F7), radius = dotR * 0.95f, center = c)
+        drawCircle(
+            color = if (active) Color(0xFFFF3B30) else Color(0xFF0088FF),
+            radius = dotR * 0.58f,
+            center = c
         )
     }
 }
@@ -419,17 +533,17 @@ fun SkyStorybookPortraitCard(
         modifier = modifier
             .fillMaxWidth()
             .height(216.dp)
-            .clip(RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(
                 Brush.linearGradient(
                     colors = listOf(
-                        Color(0xFF0B142C),
-                        Color(0xFF13254C),
-                        Color(0xFF0A1226)
+                        Color(0xFF111111),
+                        Color(0xFF161616),
+                        Color(0xFF0D0D0D)
                     )
                 )
             )
-            .border(1.dp, Color(0x3360A5FA), RoundedCornerShape(28.dp))
+            .border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(24.dp))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
@@ -463,7 +577,7 @@ fun SkyStorybookPortraitCard(
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color(0x5538BDF8), Color(0x226366F1), Color.Transparent),
+                    colors = listOf(Color(0x4438BDF8), Color(0x1F6366F1), Color.Transparent),
                     center = Offset(size.width * 0.5f, size.height * 0.46f),
                     radius = size.minDimension * 0.56f
                 ),
@@ -483,28 +597,38 @@ fun SkyStorybookPortraitCard(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(Color(0x99091124))
-                    .border(1.dp, Color(0x4093C5FD), RoundedCornerShape(999.dp))
-                    .padding(horizontal = 12.dp, vertical = 5.dp)
+                    .background(Color(0xFF1C1C1E))
+                    .border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(999.dp))
+                    .padding(horizontal = 11.dp, vertical = 5.dp)
             ) {
-                Text(
-                    text = "สกายน้อย · ${displayedMood.badgeText}",
-                    color = Color(0xFFF8FAFC),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    JoyrideStandbyDot(
+                        size = 8.dp,
+                        active = displayedMood == SkyMood.WORKING || displayedMood == SkyMood.LISTENING
+                    )
+                    Text(
+                        text = "สกายน้อย · ${displayedMood.badgeText}",
+                        color = Color(0xFFF5F5F7),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.1).sp
+                    )
+                }
             }
 
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(Color(0x99091124))
-                    .border(1.dp, Color(0x36FFFFFF), RoundedCornerShape(999.dp))
+                    .background(Color(0xFF1C1C1E))
+                    .border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(999.dp))
                     .padding(horizontal = 11.dp, vertical = 5.dp)
             ) {
                 Text(
                     text = brainLabel,
-                    color = Color(0xFF93C5FD),
+                    color = Color(0xFF459DFF),
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1
@@ -588,14 +712,14 @@ fun SkyStorybookPortraitCard(
                 .align(Alignment.BottomCenter)
                 .padding(horizontal = 16.dp, vertical = 10.dp)
                 .clip(RoundedCornerShape(999.dp))
-                .background(Color(0xCC0B1224))
-                .border(1.dp, Color(0x3393C5FD), RoundedCornerShape(999.dp))
+                .background(Color(0xFF1C1C1E))
+                .border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(999.dp))
                 .padding(horizontal = 14.dp, vertical = 6.dp)
         ) {
             Text(
                 text = if (tickledHappy) "สวัสดี! พร้อมช่วยทันที~"
                 else statusTitle.ifBlank { displayedMood.greetingBubble },
-                color = Color(0xFFF8FAFC),
+                color = Color(0xFFF5F5F7),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
