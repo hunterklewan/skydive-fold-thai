@@ -54,6 +54,20 @@ object LiveTargetLockOn {
         "komentar", "comment", "share", "play", "pause", "putar", "jeda", "hapus", "edit",
         "setting", "pengaturan", "setelan", "notifikasi", "pesan", "chat", "silang", "close",
         "tambahkan", "tambah", "simpan", "bookmark", "unduh", "download", "filter", "urutkan",
+        // Thai verbs / generic UI terms / positional hints / icon actions
+        "เลือก", "กด", "แตะ", "คลิก", "กดปุ่ม", "แตะปุ่ม", "ปุ่ม", "ไอคอน", "ไอค่อน",
+        "รายการ", "สินค้า", "ของ", "ชิ้น", "เมนู", "ตัวเลือก", "แท็บ", "หน้า", "หน้าจอ", "จอ",
+        "นี้", "นั้น", "อันนั้น", "อันนี้", "ที่", "ใน", "บน", "ล่าง", "จาก", "ไป", "ยัง",
+        "สำหรับ", "ให้", "กับ", "และ", "หรือ", "ข้าง", "ซ้าย", "ขวา", "กลาง", "แรก", "สอง",
+        "สาม", "สี่", "บนสุด", "ล่างสุด", "สุดท้าย", "ที่สุด", "หมายเลข", "กลับ", "ปิด",
+        "ยกเลิก", "ตกลง", "โอเค", "ใช่", "ต่อไป", "ถัดไป", "เสร็จ", "ส่ง", "แชร์",
+        "โปรไฟล์", "หน้าแรก", "ค้นหา", "ค้น", "หา", "ช่อง", "ช่องค้นหา", "กล่อง", "พิมพ์",
+        "เขียน", "กรุณา", "ช่วย", "ลอง", "เลย", "หน่อย", "ตอนนี้", "สิ", "ครับ", "ค่ะ", "นะ",
+        "ตะกร้า", "ถูกใจ", "ชอบ", "ซื้อ", "ติดตาม", "ร้าน", "ร้านค้า", "ความคิดเห็น",
+        "คอมเมนต์", "เล่น", "หยุด", "หยุดชั่วคราว", "ลบ", "แก้ไข", "ตั้งค่า", "การตั้งค่า",
+        "แจ้งเตือน", "ข้อความ", "แชท", "กากบาท", "ปิดหน้า", "เพิ่ม", "เพิ่มเติม", "บันทึก",
+        "บุ๊กมาร์ก", "ดาวน์โหลด", "ตัวกรอง", "กรอง", "เรียงลำดับ", "เรียง", "เปิด", "แสดง",
+        "ดู", "ดูเพิ่มเติม",
         // English verbs / generic UI terms
         "tap", "tapping", "click", "clicking", "select", "selecting", "press", "pressing",
         "open", "opening", "button", "btn", "the", "this", "that", "for", "with", "from",
@@ -62,7 +76,8 @@ object LiveTargetLockOn {
     )
 
     private val inputFieldIntentRegex = Regex(
-        "\\b(kolom|kotak|input|pencarian|search\\s*bar|ketik|tulis|isi|textbox|edittext)\\b"
+        "(?:\\b(?:kolom|kotak|input|pencarian|search\\s*bar|ketik|tulis|isi|textbox|edittext)\\b|" +
+            "(?:ช่อง(?:ค้นหา|พิมพ์|ข้อความ|ป้อน)?|กล่องข้อความ|พิมพ์ข้อความ|เขียนข้อความ|ใส่ข้อความ|ช่องป้อน))"
     )
 
     private val buttonCommandMetaWords = setOf(
@@ -70,48 +85,72 @@ object LiveTargetLockOn {
         "tekan", "menekan", "pilih", "memilih", "pilihkan", "buka", "membuka", "tombol", "button",
         "btn", "ikon", "icon", "menu", "opsi", "itu", "ini", "yang", "ya", "aja", "saja", "dong",
         "nih", "deh", "dulu", "langsung", "untuk", "buat", "ke", "di", "dari", "pada", "tap",
-        "click", "press", "select", "open", "the", "this", "that"
+        "click", "press", "select", "open", "the", "this", "that",
+        "กรุณา", "ช่วย", "ลอง", "สกาย", "สกายไดรฟ์", "ออร์บ", "แตะ", "กด", "คลิก", "ปุ่ม",
+        "ปุ่มกด", "ไอคอน", "ไอค่อน", "เมนู", "ตัวเลือก", "นั้น", "นี้", "อันนี้", "หน่อย",
+        "สิ", "ครับ", "ค่ะ", "นะ", "เลย", "ตอนนี้", "ทันที", "สำหรับ", "กับ", "ให้", "ที่",
+        "ใน", "ไป", "จาก", "บน"
     )
 
     private val primaryCtaAnchors = setOf(
         "beli", "voucher", "checkout", "bayar", "keranjang", "cart", "chat", "kirim", "send",
         "posting", "post", "unggah", "upload", "ikuti", "follow", "simpan", "save", "hapus",
         "delete", "lanjut", "masuk", "login", "daftar", "pesan", "order", "ulasan", "varian",
-        "variasi", "kunjungi", "toko", "bagikan", "share", "komentar", "salin", "copy"
+        "variasi", "kunjungi", "toko", "bagikan", "share", "komentar", "salin", "copy",
+        "ซื้อ", "ซื้อเลย", "ซื้อตอนนี้", "สั่งซื้อ", "สั่งเลย", "ชำระเงิน", "ชำระ", "ชำระตอนนี้",
+        "ตะกร้า", "เพิ่มลงตะกร้า", "แชท", "ส่ง", "ส่งข้อความ", "โพสต์", "เผยแพร่", "อัปโหลด",
+        "ติดตาม", "บันทึก", "ลบ", "ลบออก", "ดำเนินการต่อ", "ถัดไป", "เข้าสู่ระบบ", "สมัครสมาชิก",
+        "รีวิว", "ตัวเลือก", "เยี่ยมชม", "ร้านค้า", "แชร์", "แสดงความคิดเห็น", "คอมเมนต์",
+        "คัดลอก", "ตรวจสอบ"
     )
 
     private val uiActionSynonyms: Map<String, Set<String>> = mapOf(
-        "kirim" to setOf("kirim", "send"),
-        "send" to setOf("send", "kirim"),
-        "cari" to setOf("cari", "search", "telusuri"),
-        "search" to setOf("search", "cari", "telusuri"),
-        "telusuri" to setOf("telusuri", "search", "cari"),
-        "tutup" to setOf("tutup", "close", "batalkan", "cancel", "batal"),
-        "close" to setOf("close", "tutup", "cancel"),
-        "batal" to setOf("batal", "batalkan", "cancel"),
-        "batalkan" to setOf("batalkan", "batal", "cancel", "tutup"),
-        "cancel" to setOf("cancel", "batalkan", "batal", "tutup"),
-        "hapus" to setOf("hapus", "delete", "remove", "bersihkan"),
-        "delete" to setOf("delete", "hapus", "remove"),
-        "beli" to setOf("beli", "buy", "checkout"),
-        "lanjut" to setOf("lanjut", "next", "continue"),
-        "kembali" to setOf("kembali", "back", "navigate")
+        "kirim" to setOf("kirim", "ส่ง", "send"),
+        "ส่ง" to setOf("ส่ง", "send", "kirim"),
+        "send" to setOf("send", "ส่ง", "kirim"),
+        "cari" to setOf("cari", "ค้นหา", "ค้น", "หา", "search", "telusuri"),
+        "ค้นหา" to setOf("ค้นหา", "ค้น", "หา", "search", "cari", "telusuri"),
+        "search" to setOf("search", "ค้นหา", "ค้น", "หา", "cari", "telusuri"),
+        "telusuri" to setOf("telusuri", "ค้นหา", "search", "cari"),
+        "tutup" to setOf("tutup", "ปิด", "close", "batalkan", "cancel", "batal"),
+        "ปิด" to setOf("ปิด", "close", "ยกเลิก", "cancel", "batal", "ปิดหน้า"),
+        "close" to setOf("close", "ปิด", "tutup", "cancel", "ยกเลิก"),
+        "batal" to setOf("batal", "batalkan", "cancel", "ยกเลิก", "ปิด"),
+        "batalkan" to setOf("batalkan", "batal", "cancel", "ยกเลิก", "ปิด"),
+        "ยกเลิก" to setOf("ยกเลิก", "cancel", "ปิด", "batal", "batalkan"),
+        "cancel" to setOf("cancel", "ยกเลิก", "batalkan", "batal", "ปิด"),
+        "hapus" to setOf("hapus", "ลบ", "ลบออก", "delete", "remove", "bersihkan", "ล้าง"),
+        "ลบ" to setOf("ลบ", "ลบออก", "delete", "remove", "hapus", "ล้าง"),
+        "delete" to setOf("delete", "ลบ", "ลบออก", "hapus", "remove"),
+        "beli" to setOf("beli", "ซื้อ", "buy", "checkout", "สั่งซื้อ"),
+        "ซื้อ" to setOf("ซื้อ", "ซื้อเลย", "buy", "checkout", "ชำระเงิน", "สั่งซื้อ"),
+        "lanjut" to setOf("lanjut", "ถัดไป", "ต่อไป", "next", "continue"),
+        "ถัดไป" to setOf("ถัดไป", "ต่อไป", "next", "continue", "lanjut"),
+        "kembali" to setOf("kembali", "กลับ", "ย้อนกลับ", "back", "navigate"),
+        "กลับ" to setOf("กลับ", "ย้อนกลับ", "back", "navigate", "kembali"),
+        "buka" to setOf("buka", "เปิด", "open"),
+        "เปิด" to setOf("เปิด", "open")
     )
 
     private val composePlaceholderTextRegex = Regex(
-        "(?i)\\b(ketik|tulis|type\\s+a?\\s*message|write\\s+a?\\s*(?:message|comment)|tambahkan\\s+komentar|add\\s+a?\\s*comment)\\b"
+        "(?i)(?:\\b(?:ketik|tulis|type\\s+a?\\s*message|write\\s+a?\\s*(?:message|comment)|tambahkan\\s+komentar|add\\s+a?\\s*comment)\\b|" +
+            "(?:พิมพ์(?:ข้อความ|ความคิดเห็น|คอมเมนต์)?|เขียน(?:ข้อความ|ความคิดเห็น|คอมเมนต์)?|แสดงความคิดเห็น|เพิ่มความคิดเห็น|เพิ่มคอมเมนต์))"
     )
 
     private val composePlaceholderViewIdRegex = Regex(
         "(?i)\\b(input|compose|edit|comment\\s*box|message\\s*box|search\\s*box|search\\s*bar|chat\\s*input)\\b"
     )
 
-    private val submitButtonTokens = setOf("send", "kirim", "cari", "search", "telusuri", "submit")
+    private val submitButtonTokens = setOf("send", "kirim", "cari", "search", "telusuri", "submit", "ส่ง", "ค้นหา", "ค้น")
 
     private val negationOrPositionalOrComparativeRegex = Regex(
-        "\\b(jangan|bukan|selain|kecuali|sebelahnya|yang\\s+(?:pertama|kedua|ketiga|keempat|kiri|kanan|atas|bawah|teratas|terakhir)|" +
+        "(?:\\b(jangan|bukan|selain|kecuali|sebelahnya|yang\\s+(?:pertama|kedua|ketiga|keempat|kiri|kanan|atas|bawah|teratas|terakhir)|" +
             "sebelah\\s+(?:kiri|kanan)|paling\\s+(?:murah|mahal|atas|bawah|laris|dekat|baru)|" +
-            "termurah|termahal|terlaris|terdekat|terbaru|nomor\\s+\\d+)\\b"
+            "termurah|termahal|terlaris|terdekat|terbaru|nomor\\s+\\d+)\\b|" +
+            "(?:อย่า|ไม่ใช่|ไม่เอา|ยกเว้น|นอกจาก|ข้างๆ|ข้าง(?:ซ้าย|ขวา)|ด้าน(?:ซ้าย|ขวา|บน|ล่าง)|ทาง(?:ซ้าย|ขวา)|" +
+            "(?:อัน|คัน|ตัว|ชิ้น|รายการ|เครื่อง)?(?:แรก|ที่\\s*(?:1|2|3|4|5)|ที่หนึ่ง|ที่สอง|ที่สาม|ที่สี่)|" +
+            "บนสุด|ล่างสุด|อันดับ\\s*\\d+|หมายเลข\\s*\\d+|เลขที่\\s*\\d+|" +
+            "ถูกที่สุด|แพงที่สุด|ขายดีที่สุด|ใกล้ที่สุด|ใหม่ที่สุด|ถูกสุด|แพงสุด|ขายดีสุด|ใกล้สุด|ใหม่สุด|สูงสุด|ต่ำสุด))"
     )
 
     /**
@@ -167,7 +206,7 @@ object LiveTargetLockOn {
 
         // Pass 3: Safe bilingual UI-action synonym fallback ONLY when every query token is a known UI action word
         // (e.g. "Kirim" -> Shopee/WA "send_btn" / "btn_send", "Tutup" -> "Batalkan" / "close")
-        val meaningfulQueryTokens = queryTokens.filter { it !in setOf("tombol", "ikon", "icon", "button", "btn") }
+        val meaningfulQueryTokens = queryTokens.filter { it !in setOf("tombol", "ikon", "icon", "button", "btn", "ปุ่ม", "ไอคอน", "ไอค่อน") }
         if (meaningfulQueryTokens.isNotEmpty() && meaningfulQueryTokens.all { it in uiActionSynonyms }) {
             return eligible.mapNotNull { n ->
                 val nodeTokens = tokenizeNormalized("${n.text} ${n.contentDescription} ${n.viewId} ${n.displayLabel}")
@@ -222,7 +261,7 @@ object LiveTargetLockOn {
             .sortedWith(
                 compareByDescending<UiNode> {
                     val exactLbl = nTextOrDesc(it).lowercase(Locale.ROOT)
-                    exactLbl in setOf("kirim", "send", "cari", "search")
+                    exactLbl in setOf("kirim", "send", "cari", "search", "ส่ง", "ค้นหา", "ค้น")
                 }
                     .thenByDescending { it.boundsPx.centerX }
             )
@@ -260,15 +299,16 @@ object LiveTargetLockOn {
         val submitTokens = tappedSubmitBtn?.let {
             tokenizeNormalized("${it.text} ${it.contentDescription} ${it.viewId} ${it.displayLabel}")
         }.orEmpty()
-        val explicitChatSend = "kirim" in submitTokens || "send" in submitTokens
+        val explicitChatSend = "kirim" in submitTokens || "send" in submitTokens || "ส่ง" in submitTokens || submitTokens.any { it.contains("ส่ง") }
         if (explicitChatSend) return false
 
-        val explicitSearchBtn = "cari" in submitTokens || "search" in submitTokens || "telusuri" in submitTokens
+        val explicitSearchBtn = "cari" in submitTokens || "search" in submitTokens || "telusuri" in submitTokens || submitTokens.any { it.contains("ค้นหา") || it == "ค้น" }
         val activeEditables = postSnap.nodes.filter { it.isEditable }
         val inTopSearchBar = activeEditables.any { it.boundsNorm.centerY in 1..280 } &&
             activeEditables.none { n ->
                 val t = tokenizeNormalized("${n.text} ${n.contentDescription} ${n.viewId}")
-                "pesan" in t || "komentar" in t || "message" in t || "comment" in t
+                "pesan" in t || "komentar" in t || "message" in t || "comment" in t ||
+                    t.any { it.contains("ข้อความ") || it.contains("คอมเมนต์") || it.contains("ความคิดเห็น") }
             }
         if (!explicitSearchBtn && !inTopSearchBar) return false
 
@@ -380,7 +420,7 @@ object LiveTargetLockOn {
                 val cleanedTokens = tokenizeNormalized(rawPhrase).filter { it !in buttonCommandMetaWords }
                 if (cleanedTokens.isEmpty()) return null
                 val cleanPhrase = cleanedTokens.joinToString(" ")
-                val sigTokens = cleanedTokens.filter { it.length >= 3 && it !in setOf("dengan", "yang", "dan", "atau", "dari", "pada") }
+                val sigTokens = cleanedTokens.filter { it.length >= 3 && it !in setOf("dengan", "yang", "dan", "atau", "dari", "pada", "กับ", "ที่", "และ", "หรือ", "จาก", "ของ", "ให้", "ใน") }
                 if (sigTokens.isEmpty()) return null
 
                 // If chosenNode ALREADY matches this button phrase or its CTA anchor, keep chosenNode!
@@ -549,7 +589,7 @@ object LiveTargetLockOn {
     private fun normalizeCaseAndSeparators(raw: String): String =
         raw.replace(Regex("([a-z0-9])([A-Z])"), "$1 $2")
             .lowercase(Locale.ROOT)
-            .replace(Regex("[^a-z0-9\\s]"), " ")
+            .replace(Regex("[^a-z0-9\\u0E00-\\u0E7F\\s]"), " ")
 
     private fun extractDistinctiveTokens(raw: String): List<String> {
         if (raw.isBlank()) return emptyList()
@@ -573,6 +613,14 @@ object LiveTargetLockOn {
 
     private fun matchesToken(nodeToken: String, intentToken: String): Boolean {
         if (nodeToken == intentToken) return true
+        // Thai script has no word spaces: allow safe substring matching when both tokens are Thai
+        val nodeHasThai = nodeToken.any { it.code in 0x0E00..0x0E7F }
+        val intentHasThai = intentToken.any { it.code in 0x0E00..0x0E7F }
+        if (nodeHasThai && intentHasThai) {
+            val shorter = if (nodeToken.length <= intentToken.length) nodeToken else intentToken
+            val longer = if (nodeToken.length <= intentToken.length) intentToken else nodeToken
+            if (shorter.length >= 2 && longer.contains(shorter)) return true
+        }
         // Strict prefix match only for >=5-char tokens with >=72% length similarity
         // (prevents false matches like "toko"<->"tokopedia", "kirim"<->"kiriman", "suka"<->"sukabumi"!)
         val minLen = minOf(nodeToken.length, intentToken.length)
@@ -674,7 +722,7 @@ object LiveTargetLockOn {
         return if (boxMatch != null) {
             LockResult.Locked(boxMatch, distancePx(boxMatch, origCx, origCy))
         } else {
-            LockResult.MovedOffScreen(origLabel.ifBlank { "elemen #${origNode.somId}" })
+            LockResult.MovedOffScreen(origLabel.ifBlank { "องค์ประกอบ #${origNode.somId}" })
         }
     }
 

@@ -336,11 +336,11 @@ class WakeWordForegroundService : Service() {
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
             val ch = NotificationChannel(
                 CHANNEL_ID,
-                "Skydive Wake Word (Hey Sky Offline)",
+                "Skydive Wake Word (Hey Sky ออฟไลน์)",
                 NotificationManager.IMPORTANCE_MIN
             ).apply {
                 setShowBadge(false)
-                description = "Deteksi offline 'Hey Sky' (Sherpa-ONNX) tanpa mengganggu video/musik"
+                description = "ตรวจจับ 'Hey Sky' แบบออฟไลน์ (Sherpa-ONNX) โดยไม่รบกวนวิดีโอ/เพลง"
             }
             nm.createNotificationChannel(ch)
         }
@@ -360,11 +360,11 @@ class WakeWordForegroundService : Service() {
 
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_sky_status)
-            .setContentTitle("Standby Offline 'Halo Sky' Aktif")
-            .setContentText("Ucapkan \"Halo Sky\" kapan saja — 100% hands-free tanpa pause video")
+            .setContentTitle("สแตนด์บายออฟไลน์ 'Halo Sky' ทำงานอยู่")
+            .setContentText("พูด \"Halo Sky\" ได้ทุกเมื่อ — ใช้งานมือเปล่า 100% ไม่หยุดวิดีโอ")
             .setContentIntent(openPending)
             .setOngoing(true)
-            .addAction(Notification.Action.Builder(null, "Matikan", stopPending).build())
+            .addAction(Notification.Action.Builder(null, "ปิด", stopPending).build())
             .build()
     }
 

@@ -10,11 +10,12 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.skydive.fold"
+        // Thai fork: install side-by-side with the original Skydive Fold (same classes, new app id).
+        applicationId = "com.skydive.fold.th"
         minSdk = 29
         targetSdk = 36
-        versionCode = 3
-        versionName = "4.0.0-webrtc"
+        versionCode = 4
+        versionName = "4.0.0-webrtc-th"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

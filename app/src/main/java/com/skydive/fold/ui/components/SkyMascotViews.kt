@@ -73,23 +73,23 @@ enum class SkyMood(
 ) {
     IDLE(
         drawableRes = R.drawable.sky_mascot_idle,
-        badgeText = "Siap",
-        greetingBubble = "Ketuk Orb dari layar mana saja untuk mulai Live"
+        badgeText = "พร้อม",
+        greetingBubble = "แตะออร์บที่ใดก็ได้บนหน้าจอเพื่อเริ่ม Live"
     ),
     LISTENING(
         drawableRes = R.drawable.sky_mascot_listening,
-        badgeText = "Mendengar",
-        greetingBubble = "Aku sedang mendengarkanmu~"
+        badgeText = "กำลังฟัง",
+        greetingBubble = "กำลังฟังคุณอยู่นะ~"
     ),
     WORKING(
         drawableRes = R.drawable.sky_mascot_working,
-        badgeText = "Beraksi",
-        greetingBubble = "Sedang menjalankan perintahmu..."
+        badgeText = "กำลังทำงาน",
+        greetingBubble = "กำลังดำเนินการตามคำสั่งของคุณ..."
     ),
     DONE(
         drawableRes = R.drawable.sky_mascot_done,
-        badgeText = "Senang",
-        greetingBubble = "Selesai! Ada lagi yang bisa dibantu?"
+        badgeText = "ยินดี",
+        greetingBubble = "เสร็จแล้ว! มีอะไรให้ช่วยอีกไหม?"
     );
 
     companion object {
@@ -320,7 +320,7 @@ fun SkyStorybookPortraitCard(
         val gentleY = sin(breathBob) * 4.0f + jumpOffset.value
         Image(
             painter = painterResource(id = displayedMood.drawableRes),
-            contentDescription = "Karakter Sky",
+            contentDescription = "ตัวละคร Sky",
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .size(124.dp)
@@ -339,7 +339,7 @@ fun SkyStorybookPortraitCard(
                 .padding(horizontal = 14.dp, vertical = 6.dp)
         ) {
             Text(
-                text = if (tickledHappy) "Halo! Siap bantu langsung~"
+                text = if (tickledHappy) "สวัสดี! พร้อมช่วยทันที~"
                 else statusTitle.ifBlank { displayedMood.greetingBubble },
                 color = Color(0xFFF8FAFC),
                 fontSize = 12.sp,

@@ -243,9 +243,9 @@ private fun SkydiveRootApp(
     var activeTab by rememberSaveable { mutableIntStateOf(0) }
 
     val navItems = listOf(
-        Triple(0, "Control", SkydiveIcons.AutoAwesome),
-        Triple(1, "Memori", SkydiveIcons.Psychology),
-        Triple(2, "Setelan", SkydiveIcons.Tune)
+        Triple(0, "ควบคุม", SkydiveIcons.AutoAwesome),
+        Triple(1, "ความจำ", SkydiveIcons.Psychology),
+        Triple(2, "ตั้งค่า", SkydiveIcons.Tune)
     )
 
     if (isExpanded) {

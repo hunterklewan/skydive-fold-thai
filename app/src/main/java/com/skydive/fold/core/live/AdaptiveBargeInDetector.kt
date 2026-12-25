@@ -74,7 +74,7 @@ class AdaptiveBargeInDetector(
                 )
             }
         } else if (micRms >= threshold * 0.72f && consecutiveHotChunks > 0) {
-            // Soft hysteresis: tolerate a brief 100ms Indonesian plosive/syllable dip without losing progress!
+            // Soft hysteresis: tolerate a brief 100ms Thai plosive/syllable dip without losing progress!
             consecutiveHotChunks = (consecutiveHotChunks - 1).coerceAtLeast(0)
         } else {
             consecutiveHotChunks = 0

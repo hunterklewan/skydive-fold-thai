@@ -37,7 +37,7 @@ class VoiceController(private val context: Context) {
     private val _audioLevel = MutableStateFlow(0f)
     val audioLevel: StateFlow<Float> = _audioLevel.asStateFlow()
 
-    private var activeLanguage: String = "id-ID"
+    private var activeLanguage: String = "th-TH"
     private var partialCb: ((String) -> Unit)? = null
     private var finalCb: ((String) -> Unit)? = null
     private var fatalErrorCb: ((String) -> Unit)? = null
@@ -106,10 +106,10 @@ class VoiceController(private val context: Context) {
     ) {
         mainHandler.post {
             if (!SpeechRecognizer.isRecognitionAvailable(context)) {
-                onFatalError("Layanan suara tidak tersedia di perangkat.")
+                onFatalError("ไม่มีบริการรู้จำเสียงบนอุปกรณ์นี้")
                 return@post
             }
-            activeLanguage = languageTag
+            activeLanguage = languageTag.ifBlank { "th-TH" }
             partialCb = onPartial
             finalCb = onFinalResult
             fatalErrorCb = onFatalError
@@ -165,7 +165,7 @@ class VoiceController(private val context: Context) {
         val recognizer = runCatching { SpeechRecognizer.createSpeechRecognizer(context) }.getOrNull()
         if (recognizer == null) {
             _handsFreeEnabled.value = false
-            fatalErrorCb?.invoke("Gagal menginisialisasi mikrofon.")
+            fatalErrorCb?.invoke("เริ่มต้นไมโครโฟนไม่สำเร็จ")
             return
         }
         speechRecognizer = recognizer
@@ -199,7 +199,7 @@ class VoiceController(private val context: Context) {
                 when (error) {
                     SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
                         _handsFreeEnabled.value = false
-                        fatalErrorCb?.invoke("Izin mikrofon belum diberikan.")
+                        fatalErrorCb?.invoke("ยังไม่ได้อนุญาตให้ใช้ไมโครโฟน")
                     }
                     // Normal silence / timeout / busy in continuous hands-free mode -> silently re-arm!
                     SpeechRecognizer.ERROR_NO_MATCH,
@@ -218,7 +218,7 @@ class VoiceController(private val context: Context) {
                         consecutiveHardErrors++
                         if (consecutiveHardErrors >= 6) {
                             _handsFreeEnabled.value = false
-                            fatalErrorCb?.invoke("Pengenalan suara terganggu (error $error). Ketuk Orb untuk mencoba lagi.")
+                            fatalErrorCb?.invoke("การรู้จำเสียงขัดข้อง (error $error) แตะ Orb เพื่อลองอีกครั้ง")
                         } else if (_handsFreeEnabled.value && !isPausedForAgent && !isSpeakingTts) {
                             val backoff = (1000L * (1L shl (consecutiveHardErrors - 1).coerceAtMost(3))).coerceAtMost(8000L)
                             scheduleRestart(backoff)
@@ -263,7 +263,7 @@ class VoiceController(private val context: Context) {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, activeLanguage)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, activeLanguage)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            // Snappy finalization for short commands ("naikan volume", "nyalakan senter") while allowing natural pauses
+            // Snappy finalization for short commands (e.g. "เพิ่มเสียง", "เปิดไฟฉาย") while allowing natural pauses
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1100L)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1200L)
@@ -288,13 +288,13 @@ class VoiceController(private val context: Context) {
         if (text.isBlank()) return
         mainHandler.post {
             if (!ttsReady) {
-                pendingTtsSpeech = text to languageTag
+                pendingTtsSpeech = text to languageTag.ifBlank { activeLanguage }
                 ensureTtsInitialized()
                 return@post
             }
             isSpeakingTts = true
             teardownRecognizer()
-            val locale = Locale.forLanguageTag(languageTag)
+            val locale = Locale.forLanguageTag(languageTag.ifBlank { activeLanguage })
             tts?.language = locale
             val res = tts?.speak(text.take(260), TextToSpeech.QUEUE_FLUSH, null, "skydive_reply")
             if (res == null || res == TextToSpeech.ERROR) {

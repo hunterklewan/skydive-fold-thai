@@ -155,7 +155,7 @@ sealed interface AgentAction {
         val zoomIn: Boolean = true,
         val spreadNorm: Int = 220,
         val durationMs: Long = 420L,
-        override val label: String = if (zoomIn) "Zoom in (2 jari)" else "Zoom out (2 jari)"
+        override val label: String = if (zoomIn) "ซูมเข้า (2 นิ้ว)" else "ซูมออก (2 นิ้ว)"
     ) : AgentAction {
         fun computeTwoFingerEndpoints(): Pair<Pair<Pair<Int, Int>, Pair<Int, Int>>, Pair<Pair<Int, Int>, Pair<Int, Int>>> {
             val cx = centerXNorm.coerceIn(180, 820)
@@ -192,7 +192,7 @@ sealed interface AgentAction {
         val x2Norm: Int,
         val y2Norm: Int,
         val durationMs: Long = 110L,
-        override val label: String = "Ketuk 2 jari bersamaan"
+        override val label: String = "แตะสองนิ้วพร้อมกัน"
     ) : AgentAction
 
     data class TypeText(
@@ -203,13 +203,13 @@ sealed interface AgentAction {
         val clearOnly: Boolean = false,
         val xNorm: Int? = null,
         val yNorm: Int? = null,
-        override val label: String = if (clearOnly) "Hapus isi kolom" else "Ketik \"$text\"",
+        override val label: String = if (clearOnly) "ล้างข้อความในช่อง" else "พิมพ์ \"$text\"",
         override val isSensitive: Boolean = false
     ) : AgentAction
 
     data class PressKey(
         val keyName: String,
-        override val label: String = "Tombol $keyName"
+        override val label: String = "ปุ่ม $keyName"
     ) : AgentAction
 
     data class ScrollAndFind(
@@ -218,12 +218,17 @@ sealed interface AgentAction {
         val maxScrolls: Int = 5,
         val tapWhenFound: Boolean = true,
         val pane: String = "full",
-        override val label: String = "Cari '$query'"
+        override val label: String = "ค้นหา '$query'"
     ) : AgentAction
 
     data class Swipe(
         val direction: SwipeDirection,
-        override val label: String = "Geser ${direction.name.lowercase()}",
+        override val label: String = when (direction) {
+            SwipeDirection.UP -> "ปัดขึ้น"
+            SwipeDirection.DOWN -> "ปัดลง"
+            SwipeDirection.LEFT -> "ปัดซ้าย"
+            SwipeDirection.RIGHT -> "ปัดขวา"
+        },
         val distanceFraction: Float = 0.50f,
         val repeat: Int = 1,
         val pane: String = "full"
@@ -237,7 +242,7 @@ sealed interface AgentAction {
     data class OpenApp(
         val packageName: String,
         val appName: String,
-        override val label: String = "Buka $appName"
+        override val label: String = "เปิด $appName"
     ) : AgentAction
 
     data class LaunchDeepIntent(
@@ -265,7 +270,7 @@ sealed interface AgentAction {
     data class Wait(
         val durationMs: Long = 1000L,
         val expectedText: String? = null,
-        override val label: String = "Menunggu layar..."
+        override val label: String = "กำลังรอหน้าจอ..."
     ) : AgentAction
 
     data class AskUser(
@@ -275,7 +280,7 @@ sealed interface AgentAction {
 
     data class UnknownAction(
         val rawAction: String,
-        override val label: String = "Aksi tidak dikenal: $rawAction"
+        override val label: String = "ไม่รู้จักการกระทำ: $rawAction"
     ) : AgentAction
 
     data class RequestSecureHandoff(
@@ -327,7 +332,7 @@ data class AgentUiState(
     val phase: AgentPhase = AgentPhase.IDLE,
     val mode: AgentMode = AgentMode.ACTION,
     val currentGoal: String = "",
-    val statusHeadline: String = "Siap membantu",
+    val statusHeadline: String = "พร้อมช่วยเหลือ",
     val detailMessage: String = "",
     val activeTier: ExecutionTier? = null,
     val lastLatencyMs: Long = 0L,

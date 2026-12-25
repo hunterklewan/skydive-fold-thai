@@ -86,19 +86,19 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
     ) {
         Column {
             Text(
-                text = "Setelan Skydive",
+                text = "ตั้งค่า Skydive",
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onBackground
             )
             Text(
-                text = "Mesin tunggal Google Gemini Live (WebRTC + WebSocket fallback)",
+                text = "เอนจินเดียว Google Gemini Live (WebRTC + WebSocket สำรอง)",
                 style = MaterialTheme.typography.bodyMedium,
                 color = ext.textSecondary
             )
         }
 
         // 1. GOOGLE GEMINI LIVE (SINGLE ENGINE)
-        SectionLabel("Google Gemini Live (Single Engine)")
+        SectionLabel("Google Gemini Live (เอนจินเดียว)")
         MinimalCard {
             var draftKey by remember(config.geminiApiKey) { mutableStateOf(config.geminiApiKey) }
             LaunchedEffect(draftKey) {
@@ -117,7 +117,7 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
                     IconButton(onClick = { showKey = !showKey }) {
                         Icon(
                             imageVector = if (showKey) SkydiveIcons.VisibilityOff else SkydiveIcons.Visibility,
-                            contentDescription = "Tampilkan API Key"
+                            contentDescription = "แสดง API Key"
                         )
                     }
                 },
@@ -130,11 +130,11 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
                     val key = draftKey.trim().ifBlank { config.geminiApiKey.trim() }
                     if (key.isBlank()) {
                         testOk = false
-                        testMsg = "Gemini API Key masih kosong."
+                        testMsg = "Gemini API Key ยังว่างอยู่"
                         return@OutlinedButton
                     }
                     testOk = null
-                    testMsg = "Menguji koneksi Google Gemini..."
+                    testMsg = "กำลังทดสอบการเชื่อมต่อ Google Gemini..."
                     scope.launch {
                         val (ok, msg) = GeminiClient(
                             baseUrl = AgentConfig.GEMINI_BASE_URL,
@@ -148,7 +148,7 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Tes Koneksi Gemini")
+                Text("ทดสอบการเชื่อมต่อ Gemini")
             }
 
             testMsg?.let { msg ->
@@ -166,14 +166,14 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
 
             Spacer(modifier = Modifier.height(14.dp))
             SettingToggleRow(
-                title = "Mode WebRTC Native (1 Koneksi Tunggal)",
-                subtitle = "Streaming suara Opus AEC + video layar langsung lewat WebRTC (otomatis fallback ke WebSocket jika API key Free Tier belum mendukung)",
+                title = "โหมด WebRTC Native (เชื่อมต่อเดียว)",
+                subtitle = "สตรีมเสียง Opus AEC + วิดีโอหน้าจอผ่าน WebRTC โดยตรง (สลับไป WebSocket อัตโนมัติหาก API key Free Tier ยังไม่รองรับ)",
                 checked = config.enableLiveWebRtc,
                 onCheckedChange = { v -> store.update { it.copy(enableLiveWebRtc = v) } }
             )
 
             Spacer(modifier = Modifier.height(12.dp))
-            Text("Suara Asisten Sky", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+            Text("เสียงผู้ช่วย Sky", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
             Spacer(modifier = Modifier.height(6.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -195,12 +195,12 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
         }
 
         // 2. PENGLIHATAN, KURSOR 2-JARI & PRIVASI
-        SectionLabel("Penglihatan, Kursor 2-Jari & Privasi")
+        SectionLabel("การมองเห็น เคอร์เซอร์ 2 นิ้ว & ความเป็นส่วนตัว")
         MinimalCard {
             SettingToggleRow(
-                title = "Mata Real-Time Layar (MediaProjection)",
-                subtitle = if (projectionActive) "Aktif · Streaming visual real-time tanpa jeda"
-                else "Minta izin 1× saat Live untuk melihat layar & game secara real-time",
+                title = "การมองหน้าจอเรียลไทม์ (MediaProjection)",
+                subtitle = if (projectionActive) "ทำงาน · สตรีมภาพเรียลไทม์ไม่หน่วง"
+                else "ขออนุญาต 1 ครั้งตอน Live เพื่อดูหน้าจอ & เกมแบบเรียลไทม์",
                 checked = config.enableMediaProjectionVision,
                 onCheckedChange = { v ->
                     store.update { it.copy(enableMediaProjectionVision = v) }
@@ -230,57 +230,57 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(if (projectionActive) "Matikan Mata Real-Time" else "Aktifkan Mata Real-Time Sekarang", fontSize = 12.5.sp)
+                    Text(if (projectionActive) "ปิดการมองเรียลไทม์" else "เปิดการมองเรียลไทม์ตอนนี้", fontSize = 12.5.sp)
                 }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
             SettingToggleRow(
-                title = "Foto Jendela Murni Android 14+",
-                subtitle = "Gunakan takeScreenshotOfWindow agar Orb tidak ikut terfoto saat MediaProjection mati",
+                title = "แคปหน้าต่างล้วน Android 14+",
+                subtitle = "ใช้ takeScreenshotOfWindow เพื่อไม่ให้ Orb ติดไปในภาพตอน MediaProjection ปิด",
                 checked = config.enableWindowOnlyScreenshot,
                 onCheckedChange = { v -> store.update { it.copy(enableWindowOnlyScreenshot = v) } }
             )
 
             Spacer(modifier = Modifier.height(12.dp))
             SettingToggleRow(
-                title = "Kursor 3D Halus & Multi-Touch 2 Jari",
-                subtitle = "Animasi kursor meluncur (1 jari + zoom/ketuk 2 jari bersamaan)",
+                title = "เคอร์เซอร์ 3D ลื่นไหล & มัลติทัช 2 นิ้ว",
+                subtitle = "แอนิเมชันเคอร์เซอร์ไถล (1 นิ้ว + ซูม/แตะ 2 นิ้วพร้อมกัน)",
                 checked = config.enableGlidingCursor,
                 onCheckedChange = { v -> store.update { it.copy(enableGlidingCursor = v) } }
             )
 
             Spacer(modifier = Modifier.height(12.dp))
             SettingToggleRow(
-                title = "Auto-Kecilkan Volume Video Saat Live",
-                subtitle = "Turunkan volume media sementara tanpa mem-pause video agar mic tetap jernih",
+                title = "ลดเสียงวิดีโออัตโนมัติตอน Live",
+                subtitle = "ลดเสียงสื่อชั่วคราวโดยไม่หยุดวิดีโอ เพื่อให้ไมค์ชัดเจน",
                 checked = config.autoDuckMediaDuringLive,
                 onCheckedChange = { v -> store.update { it.copy(autoDuckMediaDuringLive = v) } }
             )
 
             Spacer(modifier = Modifier.height(12.dp))
             SettingToggleRow(
-                title = "Privacy Shield & Konfirmasi Sensitif",
-                subtitle = "Sensor OTP/password otomatis & minta konfirmasi sebelum bayar/transfer/hapus",
+                title = "Privacy Shield & การยืนยันรายการอ่อนไหว",
+                subtitle = "เซ็นเซอร์ OTP/รหัสผ่านอัตโนมัติ & ขอยืนยันก่อนจ่าย/โอน/ลบ",
                 checked = config.confirmSensitiveActions,
                 onCheckedChange = { v -> store.update { it.copy(confirmSensitiveActions = v, enablePrivacyRedaction = v) } }
             )
         }
 
         // 3. LAYER 0, SHIZUKU & WAKE WORD (OPSIONAL)
-        SectionLabel("Utilitas Lokal & Akselerator (Opsional)")
+        SectionLabel("ยูทิลิตี้ในเครื่อง & ตัวเร่ง (ไม่บังคับ)")
         MinimalCard {
             SettingToggleRow(
-                title = "Layer 0: Fast-Path Lokal (Rp 0)",
-                subtitle = "Volume, senter, alarm, timer, kalkulator & buka app instan (<0,2 dtk)",
+                title = "Layer 0: Fast-Path ในเครื่อง (Rp 0)",
+                subtitle = "เสียง ไฟฉาย นาฬิกาปลุก จับเวลา เครื่องคิดเลข & เปิดแอปทันที (<0.2 วิ)",
                 checked = config.enableFastPath,
                 onCheckedChange = { v -> store.update { it.copy(enableFastPath = v) } }
             )
 
             Spacer(modifier = Modifier.height(12.dp))
             SettingToggleRow(
-                title = "Mode Turbo Shizuku (${shizukuStatus.label})",
-                subtitle = "Akselerator sistem opsional tanpa root (otomatis fallback ke Aksesibilitas jika mati)",
+                title = "โหมด Turbo Shizuku (${shizukuStatus.label})",
+                subtitle = "ตัวเร่งระบบเสริมโดยไม่ต้องรูท (สลับไปใช้ Accessibility อัตโนมัติหากปิด)",
                 checked = config.enableShizukuBackend,
                 onCheckedChange = { v ->
                     store.update { it.copy(enableShizukuBackend = v) }
@@ -300,14 +300,14 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Periksa / Hubungkan Shizuku", fontSize = 12.5.sp)
+                    Text("ตรวจสอบ / เชื่อมต่อ Shizuku", fontSize = 12.5.sp)
                 }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
             SettingToggleRow(
-                title = "Wake Word Offline \"Halo Sky\"",
-                subtitle = "Ucapkan \"Halo Sky\" / \"Hey Sky\" kapan saja — tanpa mengganggu pemutar video",
+                title = "Wake Word ออฟไลน์ \"Halo Sky\"",
+                subtitle = "พูด \"Halo Sky\" / \"Hey Sky\" ได้ทุกเมื่อ — ไม่รบกวนเครื่องเล่นวิดีโอ",
                 checked = config.enableWakeWord,
                 onCheckedChange = { enabled ->
                     store.update { it.copy(enableWakeWord = enabled) }
@@ -318,8 +318,8 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
             if (config.enableWakeWord) {
                 Spacer(modifier = Modifier.height(12.dp))
                 SettingToggleRow(
-                    title = "Minta Perekaman Layar Saat \"Halo Sky\"",
-                    subtitle = "Performa maksimal <2 ms 800px lewat MediaProjection (matikan untuk 100% tanpa sentuh)",
+                    title = "ขออัดหน้าจอเมื่อพูด \"Halo Sky\"",
+                    subtitle = "ประสิทธิภาพสูงสุด <2 ms 800px ผ่าน MediaProjection (ปิดเพื่อใช้แบบไม่แตะหน้าจอ 100%)",
                     checked = config.requireProjectionOnWakeWord,
                     onCheckedChange = { enabled ->
                         store.update { it.copy(requireProjectionOnWakeWord = enabled) }
@@ -338,12 +338,12 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Jadikan Asisten Digital Default (0% Baterai)", fontSize = 12.5.sp)
+                Text("ตั้งเป็นผู้ช่วยดิจิทัลเริ่มต้น (แบต 0%)", fontSize = 12.5.sp)
             }
         }
 
         // 4. TAMPILAN
-        SectionLabel("Tampilan")
+        SectionLabel("รูปลักษณ์")
         MinimalCard {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),

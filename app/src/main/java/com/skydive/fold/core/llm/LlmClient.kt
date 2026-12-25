@@ -52,7 +52,7 @@ object LlmJsonParser {
             return LlmActionPayload(
                 thought = "Empty model response",
                 action = "error",
-                answer = "Model mengembalikan respons kosong."
+                answer = "โมเดลตอบกลับว่างเปล่า"
             )
         }
 
@@ -72,7 +72,7 @@ object LlmJsonParser {
             LlmActionPayload(
                 thought = if (looksBrokenJson) "Malformed JSON response" else "Fallback plain text response",
                 action = if (looksBrokenJson) "error" else "done",
-                answer = if (looksBrokenJson) "Format respons model tidak lengkap." else cleaned.take(400)
+                answer = if (looksBrokenJson) "รูปแบบการตอบกลับของโมเดลไม่ครบถ้วน" else cleaned.take(400)
             )
         }
     }

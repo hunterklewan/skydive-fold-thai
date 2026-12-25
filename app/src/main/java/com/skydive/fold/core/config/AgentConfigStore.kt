@@ -8,14 +8,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 enum class AgentMode(val label: String) {
-    ACTION("Action"),
-    GUIDANCE("Guidance")
+    ACTION("ลงมือ"),
+    GUIDANCE("แนะนำ")
 }
 
 enum class ThemePreference(val label: String) {
     DARK("Obsidian Dark"),
     LIGHT("Cloud Light"),
-    SYSTEM("Ikuti Sistem")
+    SYSTEM("ตามระบบ")
 }
 
 /**
@@ -36,8 +36,8 @@ data class AgentConfig(
     val defaultMode: AgentMode = AgentMode.ACTION,
     val confirmSensitiveActions: Boolean = true,
     val confirmCountdownSeconds: Int = 3,
-    val speechLanguage: String = "id-ID",
-    val speakReplies: Boolean = false,
+    val speechLanguage: String = "th-TH",
+    val speakReplies: Boolean = true,
     val themePreference: ThemePreference = ThemePreference.DARK,
     val enablePrivacyRedaction: Boolean = true,
     val enableGlidingCursor: Boolean = true,
@@ -147,6 +147,14 @@ class AgentConfigStore(context: Context) {
             autoHealed = true
         }
 
+        val rawSpeechLang = prefs.getString("speech_lang", "th-TH")?.trim().orEmpty()
+        val loadedSpeechLang = if (rawSpeechLang.isBlank() || rawSpeechLang.equals("id-ID", ignoreCase = true)) {
+            autoHealed = true
+            "th-TH"
+        } else {
+            rawSpeechLang
+        }
+
         val wakeMigrated = prefs.getBoolean("halo_sky_v4_enabled_once", false)
         val loadedWakeWord = if (!wakeMigrated) {
             prefs.edit().putBoolean("halo_sky_v4_enabled_once", true).apply()
@@ -165,8 +173,8 @@ class AgentConfigStore(context: Context) {
             defaultMode = mode,
             confirmSensitiveActions = prefs.getBoolean("confirm_sensitive", true),
             confirmCountdownSeconds = prefs.getInt("confirm_countdown", 3),
-            speechLanguage = prefs.getString("speech_lang", "id-ID") ?: "id-ID",
-            speakReplies = prefs.getBoolean("speak_replies", false),
+            speechLanguage = loadedSpeechLang,
+            speakReplies = prefs.getBoolean("speak_replies", true),
             themePreference = theme,
             enablePrivacyRedaction = prefs.getBoolean("enable_privacy_redaction", true),
             enableGlidingCursor = prefs.getBoolean("enable_gliding_cursor", true),

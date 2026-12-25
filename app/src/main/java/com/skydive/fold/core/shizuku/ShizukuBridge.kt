@@ -28,12 +28,12 @@ import rikka.shizuku.Shizuku
 import java.io.ByteArrayOutputStream
 
 enum class ShizukuStatus(val label: String) {
-    DISABLED("Dimatikan"),
-    NOT_INSTALLED("Belum Terpasang"),
-    STOPPED("Shizuku Belum Aktif"),
-    PERMISSION_REQUIRED("Perlu Izin Shizuku"),
-    CONNECTING("Menghubungkan..."),
-    READY("Aktif (Mode Turbo)")
+    DISABLED("ปิดใช้งาน"),
+    NOT_INSTALLED("ยังไม่ได้ติดตั้ง"),
+    STOPPED("Shizuku ยังไม่ทำงาน"),
+    PERMISSION_REQUIRED("ต้องอนุญาต Shizuku"),
+    CONNECTING("กำลังเชื่อมต่อ..."),
+    READY("ทำงาน (โหมด Turbo)")
 }
 
 /**

@@ -297,11 +297,11 @@ class GeminiClient(
             val ms = System.currentTimeMillis() - started
             val cacheKey = "${modelId.trim().removePrefix("models/").lowercase()}|deep=$deepThinking"
             val active = getStickyHealthyModel(cacheKey) ?: modelId
-            true to "Terhubung ($active · ${ms} ms)"
+            true to "เชื่อมต่อแล้ว ($active · ${ms} ms)"
         } catch (ce: CancellationException) {
             throw ce
         } catch (e: Throwable) {
-            false to (e.message ?: "Gagal terhubung ke Gemini")
+            false to (e.message ?: "เชื่อมต่อ Gemini ไม่สำเร็จ")
         }
     }
 

@@ -127,7 +127,7 @@ fun PermissionRow(
     title: String,
     subtitle: String,
     granted: Boolean,
-    actionLabel: String = "Aktifkan",
+    actionLabel: String = "เปิดใช้งาน",
     onClick: () -> Unit
 ) {
     val ext = LocalSkydiveColors.current
@@ -175,7 +175,7 @@ fun PermissionRow(
         if (granted) {
             Icon(
                 imageVector = SkydiveIcons.CheckCircle,
-                contentDescription = "Aktif",
+                contentDescription = "เปิดใช้งานอยู่",
                 tint = SkydiveColors.Emerald,
                 modifier = Modifier.size(22.dp)
             )

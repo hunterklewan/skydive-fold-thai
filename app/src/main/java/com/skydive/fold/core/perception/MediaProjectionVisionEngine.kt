@@ -62,13 +62,13 @@ data class VisualSignature144(
             get() = maxCellDelta >= 15 || changedCellsCount >= 2
 
         fun toNormalizedRegionHint(): String {
-            if (changedCellsCount <= 0 || minCol > maxCol || minRow > maxRow) return "stabil"
-            if (changedCellsCount >= 48) return "transisi layar penuh"
+            if (changedCellsCount <= 0 || minCol > maxCol || minRow > maxRow) return "นิ่ง"
+            if (changedCellsCount >= 48) return "การเปลี่ยนแปลงเต็มหน้าจอ"
             val x1 = (minCol * 1000) / GRID_DIM
             val y1 = (minRow * 1000) / GRID_DIM
             val x2 = ((maxCol + 1) * 1000) / GRID_DIM
             val y2 = ((maxRow + 1) * 1000) / GRID_DIM
-            return "perubahan visual di area ($x1,$y1)..($x2,$y2)"
+            return "พบการเปลี่ยนแปลงภาพบริเวณ ($x1,$y1)..($x2,$y2)"
         }
     }
 

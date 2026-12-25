@@ -275,9 +275,9 @@ object UiTreePruner {
     )
     private val cardNumberRegex = Regex("\\b(?:\\d{4}[\\s-]?){3}\\d{4}\\b")
     // (?s) DOT_MATCHES_ALL catches both "Kode OTP:\n849201" AND "849201 adalah kode OTP Anda"!
-    private val otpContextRegex = Regex("(?is)\\b(?:otp|kode\\s+verifikasi|verification\\s+code|pin|cvv)\\b.{0,24}?\\b\\d{4,8}\\b")
-    private val otpBeforeLabelRegex = Regex("(?is)\\b\\d{4,8}\\b.{0,24}?\\b(?:otp|kode\\s+verifikasi|verification\\s+code|kode\\s+rahasia|cvv)\\b")
-    private val otpLabelOnlyRegex = Regex("(?i)\\b(?:otp|kode\\s+verifikasi|verification\\s+code|one[-\\s]?time\\s+pass\\w*|kode\\s+rahasia|cvv)\\b")
+    private val otpContextRegex = Regex("(?is)(?:\\b(?:otp|verification\\s+code|pin|cvv)\\b|(?:รหัส\\s*(?:otp|ยืนยัน)|otp)).{0,24}?\\b\\d{4,8}\\b")
+    private val otpBeforeLabelRegex = Regex("(?is)\\b\\d{4,8}\\b.{0,24}?(?:\\b(?:otp|verification\\s+code|cvv)\\b|(?:รหัส\\s*(?:otp|ยืนยัน|ผ่าน)|otp))")
+    private val otpLabelOnlyRegex = Regex("(?i)(?:\\b(?:otp|verification\\s+code|one[-\\s]?time\\s+pass\\w*|cvv)\\b|(?:รหัส\\s*(?:otp|ยืนยัน|ผ่าน)|รหัส\\s*ครั้งเดียว))")
     private val otpViewIdRegex = Regex("(?i)(?:otp|pin_?(?:input|code|box|val)|cvv|passcode|verify_?code|verification_?code)")
     private val standaloneOtpDigitsRegex = Regex("^\\d{4,8}$")
 

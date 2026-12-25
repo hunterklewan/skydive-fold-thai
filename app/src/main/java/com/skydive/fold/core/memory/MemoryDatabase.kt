@@ -133,27 +133,27 @@ class MemoryDatabase(context: Context) :
             Triple(
                 "com.whatsapp",
                 "WhatsApp",
-                "Tab Chat di bawah; tombol cari di kanan atas. Pastikan nama kontak cocok sebelum kirim pesan."
+                "แท็บแชตอยู่ด้านล่าง ปุ่มค้นหาอยู่มุมขวาบน ตรวจสอบชื่อผู้ติดต่อให้ตรงก่อนส่งข้อความ"
             ),
             Triple(
                 "com.google.android.apps.maps",
                 "Google Maps",
-                "Kolom pencarian di atas; geser sheet bawah ke atas untuk melihat foto, menu, dan ulasan."
+                "ช่องค้นหาอยู่ด้านบน เลื่อนแผงด้านล่างขึ้นเพื่อดูรูปภาพ เมนู และรีวิว"
             ),
             Triple(
                 "com.android.settings",
-                "Pengaturan Samsung One UI",
-                "Gunakan ikon pencarian di kanan atas Pengaturan untuk langsung menuju opsi spesifik."
+                "การตั้งค่า Samsung One UI",
+                "ใช้ไอคอนค้นหาที่มุมขวาบนของการตั้งค่าเพื่อไปยังตัวเลือกที่ต้องการได้ทันที"
             ),
             Triple(
                 "com.tokopedia.tkpd",
                 "Tokopedia",
-                "Tutup banner promo pop-up jika muncul. Gunakan tombol Filter untuk rating, lokasi, dan harga."
+                "ปิดแบนเนอร์โปรโมชันป๊อปอัปหากปรากฏ ใช้ปุ่มตัวกรอง (Filter) สำหรับคะแนน สถานที่ และราคา"
             ),
             Triple(
                 "com.shopee.id",
                 "Shopee",
-                "Sering muncul popup promo saat dibuka—tutup tombol X dulu sebelum mengetik di kolom cari."
+                "มักมีป๊อปอัปโปรโมชันเด้งขึ้นเมื่อเปิดแอป—ปิดด้วยปุ่ม X ก่อนพิมพ์ในช่องค้นหา"
             )
         )
         val now = System.currentTimeMillis()

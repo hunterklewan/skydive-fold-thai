@@ -3,9 +3,9 @@ package com.skydive.fold.core.live
 import java.util.Locale
 
 /**
- * Controls Silent Action Mode for Skydive Live:
- * - Pure UI / hardware action commands ("geser ke bawah", "buka Instagram", "naikkan volume",
- *   "kembali", "ketuk tombol") execute cleanly WITHOUT redundant verbal confirmations.
+ * Controls Silent Action Mode for Skydive Live (Thai-first, with legacy Indonesian/English support):
+ * - Pure UI / hardware action commands ("เลื่อนลง", "เปิด Instagram", "เพิ่มเสียง",
+ *   "ย้อนกลับ", "แตะปุ่ม") execute cleanly WITHOUT redundant verbal confirmations.
  * - Verbal speech is ALWAYS preserved when the user asks a question, requests status/info,
  *   converses, or when an action fails / needs confirmation / clarification.
  */
@@ -50,7 +50,11 @@ object LiveSpeechPolicy {
         Regex("\\b(jelaskan|jelasin|ceritakan|ceritain|bacakan|bacain|baca|sebutkan|sebutin|kasih\\s+tahu|kasih\\s+tau|beri\\s+tahu|jawab|laporkan)\\b"),
         Regex("\\b(cek|mengecek|periksa|memeriksa|status|hitung|menghitung|bandingkan|membandingkan|rangkum|ringkas|ringkasan|laporan|audit|analisa|analisis|diagnosa|diagnostik|terjemahkan|artinya|maksudnya|info|lihat|melihat|liat|liatin|ukuran|kapasitas|persentase|kesehatan|harga|rekomendasi|saran|menurut\\s+kamu)\\b"),
         Regex("\\b(ada\\s+(?:\\S+\\s+){0,3}(?:gak|nggak|tidak|ga)|sudah\\s+belum|bisa\\s+(?:gak|nggak|ga))\\b"),
-        Regex("\\b(halo|hallo|hello|hai|hi|makasih|terima\\s+kasih|thanks|kabar|siapa\\s+kamu)\\b")
+        // Thai question words + info/explain verbs (Thai has no word boundaries)
+        Regex("(อะไร|ไหม|มั้ย|เท่าไหร่|เท่าไร|ใคร|เมื่อไหร่|ที่ไหน|ทำไม|อย่างไร|ยังไง|ไหน|หรือเปล่า|หรือ)"),
+        Regex("(อธิบาย|บอก|อ่าน|สรุป|รายงาน|ตรวจ|เช็ค|ดู|ราคา|คำแนะนำ|ช่วยดู|เป็นยังไง|สถานะ)"),
+        Regex("\\b(halo|hallo|hello|hai|hi|makasih|terima\\s+kasih|thanks|kabar|siapa\\s+kamu)\\b"),
+        Regex("(สวัสดี|ขอบคุณ|เป็นไงบ้าง|ใครนะ)")
     )
 
     private val errorOrQuestionSignals = listOf(
@@ -64,18 +68,35 @@ object LiveSpeechPolicy {
         "gagal",
         "error",
         "izin",
-        "belum aktif"
+        "belum aktif",
+        "ไม่พบ",
+        "ไม่รู้จัก",
+        "ไม่พร้อม",
+        "ล้มเหลว",
+        "ผิดพลาด",
+        "ไม่สำเร็จ",
+        "ต้องยืนยัน",
+        "ยังไม่เปิดใช้",
+        "ไม่รองรับ",
+        "ไม่ได้อนุญาต",
+        "ไม่มีสิทธิ์"
     )
 
     private val importantModelSpeechPatterns = listOf(
         Regex("\\?"),
         Regex("\\b(maaf|gagal|tidak\\s+bisa|tidak\\s+ketemu|tidak\\s+ditemukan|konfirmasi|yakin|mau\\s+pilih|pilih\\s+yang\\s+mana|pilihan\\s+mana|mana\\s+yang|butuh)\\b"),
         Regex("\\b(izin\\s+(akses|mikrofon|kamera|penyimpanan|lokasi|aksesibilitas)|memerlukan\\s+izin|butuh\\s+izin)\\b"),
+        // Thai equivalents: failure/apology/confirmation/choice/need
+        Regex("(ไม่สามารถ|ล้มเหลว|ผิดพลาด|ไม่สำเร็จ|ขอโทษ|ยืนยัน|แน่ใจ|เลือกอันไหน|ต้องการให้|ต้องทำอย่างไร|ไม่เข้าใจ|กรุณา)"),
+        // Thai permission prompts
+        Regex("(อนุญาต|สิทธิ์|ไมโครโฟน|กล้อง|ตำแหน่งที่ตั้ง|การเข้าถึง|ต้องได้รับอนุญาต|เปิดใช้สิทธิ์)"),
+        // Thai login/OTP/stock/offline/locked signals
+        Regex("(เข้าสู่ระบบ|ล็อกอิน|รหัส\\s*OTP|OTP|แคปช่า|captcha|ยืนยันตัวตน|สินค้าหมด|หมดสต็อก|ออฟไลน์|การเชื่อมต่อ|ไม่พร้อมใช้งาน|ถูกล็อก|ยังไม่ได้เปิดใช้)"),
         Regex("\\b(login|masuk\\s+akun|otp|captcha|verifikasi|stok\\s+habis|habis|kosong|offline|koneksi|tidak\\s+tersedia|terkunci)\\b")
     )
 
     private val passiveUserInstructionChatterRegex = Regex(
-        "\\b(?:selanjutnya\\s+)?silakan\\s+(?:pilih|ketuk|klik|tekan|geser|lanjutkan)\\b"
+        "\\b(?:selanjutnya\\s+)?silakan\\s+(?:pilih|ketuk|klik|tekan|geser|lanjutkan)\\b|(?:กรุณา|โปรด)\\s*(?:เลือก|แตะ|คลิก|กด|เลื่อน|ดำเนินการต่อ)"
     )
 
     data class StopListeningMatch(
@@ -85,7 +106,8 @@ object LiveSpeechPolicy {
     )
 
     private val stopExclusionActionRegex = Regex(
-        "\\b(cari|search|putar|play|mainkan|ketik|tulis|kirim|balas|lagu|musik|video|film|youtube|spotify|tokopedia|shopee|pesan)\\b"
+        "\\b(cari|search|putar|play|mainkan|ketik|tulis|kirim|balas|lagu|musik|video|film|youtube|spotify|tokopedia|shopee|pesan)\\b|" +
+            "(ค้นหา|เล่น|พิมพ์|ส่ง|ตอบ|เพลง|วิดีโอ|หนัง|ยูทูบ)"
     )
 
     private val stopListeningCommandPatterns = listOf(
@@ -94,12 +116,20 @@ object LiveSpeechPolicy {
         Regex("\\b(sky|skydive|orb)\\s+(diam|diem|berhenti|stop|tidur|istirahat|matikan|tutup|selesai|cukup)\\b"),
         Regex("\\b(diam|diem|tidur|istirahat)\\s+(dulu|ya|sebentar|selama|sky|orb)\\b"),
         Regex("^(tutup\\s+sesi|matikan\\s+live|matikan\\s+sky|dadah|bye|bye\\s+sky|stop\\s+listening|go\\s+to\\s+sleep|mute\\s+yourself)[.!?,\\s]*$"),
-        Regex("\\b(stop\\s+listening|pause\\s+listening|mute\\s+mic|turn\\s+off\\s+listening|go\\s+to\\s+sleep)\\b")
+        Regex("\\b(stop\\s+listening|pause\\s+listening|mute\\s+mic|turn\\s+off\\s+listening|go\\s+to\\s+sleep)\\b"),
+        // Thai stop-listening commands (unbounded: Thai script has no \\b word boundaries)
+        Regex("(หยุดฟัง|เลิกฟัง|เงียบ|ปิดไมค์|ปิดไมโครโฟน|ปิดเสียง|ไปนอน|สกายหยุด|หยุดก่อน|พอแล้ว|หยุดได้แล้ว|ไม่ต้องฟัง)"),
+        Regex("(สกาย|สกายโฟลด์|sky|orb)\\s*(หยุด|เงียบ|นอน|ปิด|พัก|พอ)"),
+        Regex("(หยุดฟัง|เงียบ|พัก)\\s*(?:สักครู่|แป๊บ|หน่อย|ก่อน|\\d+)"),
+        Regex("\\b(sky|skydive|orb)\\s+(diam|diem|berhenti|stop|tidur|istirahat|matikan|tutup|selesai|cukup)\\b")
     )
 
     private val cancelTaskCommandPatterns = listOf(
         Regex("^(stop|setop|berhenti|batal|batalkan|cancel|jangan|cukup|sudah\\s+cukup|gak\\s+jadi|nggak\\s+jadi|tidak\\s+jadi|hentikan)[.!?,\\s]*$"),
-        Regex("\\b(batalkan|hentikan|stop|berhenti)\\s+(?:tugas|aksi|kerjaan|proses|eksekusi|ini|dulu|sekarang)\\b")
+        Regex("\\b(batalkan|hentikan|stop|berhenti)\\s+(?:tugas|aksi|kerjaan|proses|eksekusi|ini|dulu|sekarang)\\b"),
+        // Thai cancel-task commands
+        Regex("^(ยกเลิก|หยุด|พอ|พอแล้ว|ยกเลิกงาน|ยกเลิกคำสั่ง|ไม่ต้องทำแล้ว|ช่างมัน|ไม่เอาแล้ว|ไม่ต้อง)[.!?,\\s]*$"),
+        Regex("(ยกเลิกงาน|ยกเลิกคำสั่ง|ยกเลิกการทำงาน|หยุดทำงาน|หยุดก่อน|ไม่ต้องทำแล้ว|ไม่ต้องแล้ว|หยุดดำเนินการ)")
     )
 
     /**
@@ -108,7 +138,7 @@ object LiveSpeechPolicy {
      */
     fun parseCancelTaskCommand(userUtterance: String): Boolean {
         val clean = normalizeSpeech(userUtterance)
-        if (clean.length < 3) return false
+        if (clean.length < 2) return false
         if (stopExclusionActionRegex.containsMatchIn(clean)) return false
         return cancelTaskCommandPatterns.any { it.containsMatchIn(clean) }
     }
@@ -119,16 +149,25 @@ object LiveSpeechPolicy {
         "lima belas" to 15, "dua puluh" to 20, "tiga puluh" to 30, "setengah" to 30
     )
 
+    private val thaiSpokenNumberWords = mapOf(
+        "หนึ่ง" to 1, "สอง" to 2, "สาม" to 3, "สี่" to 4, "ห้า" to 5,
+        "หก" to 6, "เจ็ด" to 7, "แปด" to 8, "เก้า" to 9, "สิบ" to 10,
+        "สิบห้า" to 15, "ยี่สิบ" to 20, "สามสิบ" to 30
+    )
+
     /**
      * Deterministically detects when the user tells Sky to stop listening / go quiet / sleep
      * (optionally with a snooze duration like "berhenti mendengarkan 5 menit" or "diam dulu 10 menit").
      * Guarantees instant <100ms mute/stop even if the LLM only responds verbally without calling a tool!
      */
-    private val ambiguousSingleStopWords = setOf("diam", "diem", "stop", "berhenti", "cukup", "selesai")
+    private val ambiguousSingleStopWords = setOf(
+        "diam", "diem", "stop", "berhenti", "cukup", "selesai",
+        "เงียบ", "หยุด", "พอ", "พอแล้ว", "หยุดฟัง"
+    )
 
     fun parseStopListeningCommand(userUtterance: String): StopListeningMatch? {
         val clean = normalizeSpeech(userUtterance)
-        if (clean.length < 3) return null
+        if (clean.length < 2) return null
         if (stopExclusionActionRegex.containsMatchIn(clean)) return null
         val matched = stopListeningCommandPatterns.firstOrNull { it.containsMatchIn(clean) } ?: return null
         return StopListeningMatch(
@@ -152,6 +191,23 @@ object LiveSpeechPolicy {
         for ((word, num) in indonesianSpokenNumberWords) {
             if (Regex("\\b${Regex.escape(word)}\\s+menit\\b").containsMatchIn(normalized)) {
                 return num.coerceIn(1, 180)
+            }
+        }
+        // Thai durations: "5 นาที", "2 ชั่วโมง", "ครึ่งชั่วโมง", "ห้านาที"
+        Regex("(\\d{1,3})\\s*นาที").find(normalized)?.let { m ->
+            return m.groupValues[1].toIntOrNull()?.coerceIn(1, 180)
+        }
+        Regex("(\\d{1,3})\\s*ชั่วโมง").find(normalized)?.let { m ->
+            return m.groupValues[1].toIntOrNull()?.let { (it * 60).coerceIn(1, 180) }
+        }
+        if (normalized.contains("ครึ่งชั่วโมง")) return 30
+        if (normalized.contains("หนึ่งชั่วโมง") || normalized.contains("ชั่วโมงเดียว")) return 60
+        for ((word, num) in thaiSpokenNumberWords) {
+            if (Regex("${Regex.escape(word)}\\s*นาที").containsMatchIn(normalized)) {
+                return num.coerceIn(1, 180)
+            }
+            if (Regex("${Regex.escape(word)}\\s*ชั่วโมง").containsMatchIn(normalized)) {
+                return (num * 60).coerceIn(1, 180)
             }
         }
         return null
@@ -206,17 +262,21 @@ object LiveSpeechPolicy {
     }
 
     private val explicitForeignLanguageRequestRegex = Regex(
-        "\\b(terjemah\\w*|translate|arti\\s+kata|artinya\\s+dalam|bahasa\\s+(inggris|jepang|korea|mandarin|cina|arab|prancis|jerman|spanyol)|english|in\\s+english|pakai\\s+inggris|ngomong\\s+inggris|ucapkan\\s+dalam|arti\\s+bahasa)\\b"
+        "\\b(terjemah\\w*|translate|arti\\s+kata|artinya\\s+dalam|bahasa\\s+(inggris|jepang|korea|mandarin|cina|arab|prancis|jerman|spanyol)|english|in\\s+english|pakai\\s+inggris|ngomong\\s+inggris|ucapkan\\s+dalam|arti\\s+bahasa)\\b|" +
+            "(แปลภาษา|แปลเป็น|แปลว่า|ภาษาอังกฤษ|เป็นภาษาอังกฤษ|พูดภาษาอังกฤษ|ภาษาอื่น|ภาษาต่างประเทศ|อ่านเป็นอังกฤษ)"
     )
 
     private val explicitRepeatRequestRegex = Regex(
-        "\\b(ulang\\w*|repeat|dua\\s+kali|2\\s+kali|sebutkan\\s+lagi)\\b"
+        "\\b(ulang\\w*|repeat|dua\\s+kali|2\\s+kali|sebutkan\\s+lagi)\\b|(พูดอีก|อีกครั้ง|ซ้ำ|ทวนอีก|อีกที)"
     )
 
-    // Non-Latin scripts: Japanese (Hiragana/Katakana), CJK, Korean Hangul, Arabic, Cyrillic, Thai, Devanagari
+    // Foreign non-Latin scripts: Japanese (Hiragana/Katakana), CJK, Korean Hangul, Arabic, Cyrillic, Devanagari
+    // (Thai is EXCLUDED here and handled separately as the expected language below)
     private val nonLatinScriptRegex = Regex(
-        "[\\u3040-\\u30FF\\u4E00-\\u9FFF\\uAC00-\\uD7AF\\u0600-\\u06FF\\u0400-\\u04FF\\u0E00-\\u0E7F\\u0900-\\u097F]"
+        "[\\u3040-\\u30FF\\u4E00-\\u9FFF\\uAC00-\\uD7AF\\u0600-\\u06FF\\u0400-\\u04FF\\u0900-\\u097F]"
     )
+
+    private val thaiScriptRegex = Regex("[\\u0E00-\\u0E7F]")
 
     private val unmistakableEnglishPhrasePatterns = listOf(
         Regex("\\b(i\\s+(?:can|will|would|have|am|did|cannot|can't|won't|don't|didn't|just|also|see))\\b"),
@@ -246,7 +306,8 @@ object LiveSpeechPolicy {
     )
 
     private val duplicateStopWords = setOf(
-        "ya", "oke", "ok", "baik", "siap", "dan", "di", "ke", "yang", "ini", "itu", "nya", "nih", "deh"
+        "ya", "oke", "ok", "baik", "siap", "dan", "di", "ke", "yang", "ini", "itu", "nya", "nih", "deh",
+        "ครับ", "ค่ะ", "คะ", "นะ", "จ้า", "โอเค", "ค่า"
     )
 
     /**
@@ -328,7 +389,7 @@ object LiveSpeechPolicy {
     }
 
     private val assistantChoiceQuestionRegex = Regex(
-        "(\\?|\\b(atau|pilih|mana|yakin|mau|apakah|boleh|lanjut)\\b)"
+        "(\\?|\\b(atau|pilih|mana|yakin|mau|apakah|boleh|lanjut)\\b|หรือ|หรือเปล่า|ไหม|มั้ย|เลือก|ยืนยัน|ตกลง)"
     )
 
     /**
@@ -370,40 +431,66 @@ object LiveSpeechPolicy {
 
     /**
      * Detects when Gemini Live drifts into English or another foreign language despite the
-     * Bahasa Indonesia system lock, while honoring `preferredLanguageTag` (e.g. en-US) AND allowing
-     * Sky to quote English/CJK/Arabic titles/buttons naturally inside an Indonesian sentence!
+     * Thai (or legacy Indonesian) system lock, while honoring `preferredLanguageTag` (e.g. en-US),
+     * treating Thai script as the EXPECTED language, and allowing Sky to quote English/CJK titles
+     * naturally inside a Thai sentence.
      */
     fun isForeignLanguageDrift(
         modelOutput: String,
         lastUserUtterance: String,
-        preferredLanguageTag: String = "id-ID"
+        preferredLanguageTag: String = "th-TH"
     ): Boolean {
-        if (preferredLanguageTag.lowercase(Locale.ROOT).startsWith("en")) return false
+        val pref = preferredLanguageTag.lowercase(Locale.ROOT)
+        if (pref.startsWith("en")) return false
         val raw = modelOutput.trim()
         if (raw.length < 4) return false
         val userLower = lastUserUtterance.trim().lowercase(Locale.ROOT)
         if (userLower.isNotEmpty() && explicitForeignLanguageRequestRegex.containsMatchIn(userLower)) {
             return false
         }
-        // If user themselves spoke English in this turn, match their language naturally!
+        // Strip quoted titles/button labels ("How Can I Build AI", 'No Problem') before language checks
+        val unquoted = raw.replace(Regex("[\"'][^\"']{1,90}[\"']"), " ").trim()
+        val lower = unquoted.lowercase(Locale.ROOT)
+        val words = normalizeSpeech(lower).split(" ").filter { it.isNotEmpty() }
+
+        // Default lock: Thai. Thai script is the expected language and is NEVER flagged as drift.
+        if (pref.isBlank() || pref.startsWith("th")) {
+            // If user themselves spoke English in this turn, match their language naturally!
+            if (userLower.isNotEmpty()) {
+                val userWords = normalizeSpeech(userLower).split(" ").filter { it.isNotEmpty() }
+                val userEng = userWords.count { it in englishGrammarStopWords }
+                val userThai = thaiScriptRegex.findAll(userLower).count()
+                if (userWords.size >= 3 && userEng >= 2 && userThai == 0) return false
+            }
+            val thaiCount = thaiScriptRegex.findAll(unquoted).count()
+            val foreignScriptCount = nonLatinScriptRegex.findAll(unquoted).count()
+            // Other non-Latin scripts (CJK/Korean/Arabic/Cyrillic/Japanese) are foreign unless Thai dominates
+            if (foreignScriptCount >= 2 && foreignScriptCount > thaiCount) return true
+            // Normal Thai replies ALWAYS pass (even with a few English app names/loanwords)
+            if (thaiCount >= 2) return false
+            // No Thai script at all -> catch accidental English / clearly foreign replies
+            if (unmistakableEnglishPhrasePatterns.any { it.containsMatchIn(lower) }) return true
+            val engCount = words.count { it in englishGrammarStopWords }
+            if (raw.length >= 24 && words.size >= 4 && engCount >= 3) return true
+            if (words.size >= 3 && engCount >= 2 && engCount * 2 >= words.size) return true
+            if (raw.length >= 12 && engCount >= 2) return true
+            return false
+        }
+
+        // Legacy Indonesian / other-language lock (kept for compatibility)
         if (userLower.isNotEmpty()) {
             val userWords = normalizeSpeech(userLower).split(" ").filter { it.isNotEmpty() }
             val userEng = userWords.count { it in englishGrammarStopWords }
             val userIndo = userWords.count { it in indonesianCommonWords }
             if (userWords.size >= 3 && userEng >= 2 && userIndo == 0) return false
         }
-
-        // Strip quoted titles/button labels ("How Can I Build AI", 'No Problem') before language checks
-        val unquoted = raw.replace(Regex("[\"'][^\"']{1,90}[\"']"), " ").trim()
-        val lower = unquoted.lowercase(Locale.ROOT)
-        val words = normalizeSpeech(lower).split(" ").filter { it.isNotEmpty() }
         val indoCount = words.count { it in indonesianCommonWords }
 
-        // 1. Non-Latin script (Japanese/CJK/Korean/Arabic/Cyrillic/Thai) triggers immediately from >=4 chars
+        // 1. Foreign non-Latin script (Japanese/CJK/Korean/Arabic/Cyrillic) triggers immediately
         val nonLatinCount = nonLatinScriptRegex.findAll(unquoted).count()
         if (nonLatinCount >= 2 && indoCount < 2) return true
 
-        // 2. Unmistakable English assistant sentences require >=16 chars so brief loanwords ("Sorry", "Done ya") never misfire!
+        // 2. Unmistakable English assistant sentences require >=16 chars so brief loanwords never misfire!
         if (raw.length >= 16 && indoCount < 2 && unmistakableEnglishPhrasePatterns.any { it.containsMatchIn(lower) }) {
             return true
         }
@@ -418,7 +505,8 @@ object LiveSpeechPolicy {
     }
 
     private val multiStepOrFollowUpMarkers = Regex(
-        "\\b(lalu|terus|trus|kemudian|habis\\s+itu|setelah\\s+itu|sambil|dan\\s+(?:cari\\w*|ketik\\w*|tulis\\w*|kirim\\w*|balas\\w*|putar|mainkan|play|scroll|geser|pilih|klik|ketuk|pencet|buka|cek|lihat|liat|tonton|nonton|telepon|telpon|buat|bikin|posting|post|hapus|pesan|beli|upload|unggah|matikan|nyalakan))\\b"
+        "\\b(lalu|terus|trus|kemudian|habis\\s+itu|setelah\\s+itu|sambil|dan\\s+(?:cari\\w*|ketik\\w*|tulis\\w*|kirim\\w*|balas\\w*|putar|mainkan|play|scroll|geser|pilih|klik|ketuk|pencet|buka|cek|lihat|liat|tonton|nonton|telepon|telpon|buat|bikin|posting|post|hapus|pesan|beli|upload|unggah|matikan|nyalakan))\\b|" +
+            "(แล้วก็|จากนั้น|ต่อด้วย|แล้วค่อย|และ\\s*(?:ค้นหา|พิมพ์|ส่ง|ตอบ|เล่น|เลื่อน|เลือก|แตะ|กด|เปิด|ดู|ลบ|ซื้อ|โทร))"
     )
 
     private val typingOrSearchIntentMarkers = Regex(
@@ -429,24 +517,30 @@ object LiveSpeechPolicy {
             "rute\\w*|arah\\w*|navigasi|maps|lokasi|alamat\\w*|pulang|rumah\\w*|kantor\\w*|url|website|link|" +
             "beli|order|checkout|banding\\w*|cek\\s+harga|harga|rekomendasi|tanya\\w*|terjemah\\w*|translate|" +
             "tambah\\w*|ubah|ganti|edit|rename|namai|simpan|catat|jadwal|alarm|pengingat|reminder|daftar\\w*|pakai|" +
-            "yang\\s+tadi|lanjut\\w*|ulang\\w*|sama\\s+kayak|seperti\\s+tadi|itu\\s+tadi|barang\\s+yang\\s+sama|cek\\s+juga)\\b"
+            "yang\\s+tadi|lanjut\\w*|ulang\\w*|sama\\s+kayak|seperti\\s+tadi|itu\\s+tadi|barang\\s+yang\\s+sama|cek\\s+juga)\\b|" +
+            "(ค้นหา|ค้น|พิมพ์|ส่งข้อความ|ส่ง|ตอบ|เล่น|เพลง|วิดีโอ|หนัง|เส้นทาง|นำทาง|แผนที่|ซื้อ|สั่งซื้อ|ราคา|คำแนะนำ|ถาม|แปล|" +
+            "เพิ่ม|แก้ไข|เปลี่ยนชื่อ|บันทึก|จด|ตั้งปลุก|ตั้งเวลา|เตือน|ลิงก์|เว็บไซต์|ถ่ายรูป|อัดเสียง|โพสต์|แชท|ข้อความ|ค้นราคา)"
     )
 
     private val secondaryActionInOpenAppRegex = Regex(
         "\\b(lihat|liat|liatin|cek|story|stories|reels|gofood|goride|gocar|gopay|grabfood|grabcar|grabbike|" +
             "album|alarm|timer|selfie|telepon|telpon|call|tonton|nonton|scroll|geser|klik|ketuk|pencet|" +
-            "pilih|saldo|foto|hapus|matikan|nyalakan|setting|pengaturan|profil|keranjang|chat|pesan|video|lagu|musik|dm|resep|dokumen|akun)\\b"
+            "pilih|saldo|foto|hapus|matikan|nyalakan|setting|pengaturan|profil|keranjang|chat|pesan|video|lagu|musik|dm|resep|dokumen|akun)\\b|" +
+            "(ดู|สตอรี่|รีล|อัลบั้ม|ปลุก|ตัวจับเวลา|เซลฟี่|โทร|เลื่อน|แตะ|กด|เลือก|ยอดเงิน|รูปภาพ|ลบ|ตั้งค่า|โปรไฟล์|" +
+            "ตะกร้า|แชท|ข้อความ|เพลง|วิดีโอ|ดิเอ็ม|สูตร|เอกสาร|บัญชี)"
     )
 
     private val openAppCorrectionMarkers = Regex(
-        "\\b(buka|bukain|bukakan|open|launch|jalankan|masuk\\s+ke|pindah\\s+ke|bukan\\s+\\w+)\\b"
+        "\\b(buka|bukain|bukakan|open|launch|jalankan|masuk\\s+ke|pindah\\s+ke|bukan\\s+\\w+)\\b|(เปิด|เปิดแอป|เข้าไปใน|ไปที่|ไม่ใช่)"
     )
 
     private val openAppFillerWords = setOf(
         "coba", "tolong", "halo", "hai", "sky", "skydive", "buka", "bukain", "bukakan",
         "open", "launch", "jalankan", "masuk", "pindah", "ke", "aplikasi", "app",
         "game", "games", "permainan", "gim",
-        "sekarang", "dong", "ya", "aja", "saja", "nih", "deh", "dulu", "bukan"
+        "sekarang", "dong", "ya", "aja", "saja", "nih", "deh", "dulu", "bukan",
+        "เปิด", "เปิดแอป", "ช่วย", "หน่อย", "ลอง", "ตอนนี้", "แอป", "แอปพลิเคชัน", "เกม",
+        "ไม่ใช่", "สิ", "นะ", "ครับ", "ค่ะ", "ด้วย"
     )
 
     /**
@@ -481,7 +575,7 @@ object LiveSpeechPolicy {
                     tok !in openAppFillerWords &&
                     !matchesAppToken(tok, appTokens) &&
                     // Allow corrected misheard app word immediately after "bukan" (e.g. "Shopee bukan Shop")
-                    !(clean.contains("bukan $tok"))
+                    !(clean.contains("bukan $tok") || clean.contains("ไม่ใช่ $tok"))
             }
             if (hasExplicitOpenWord) {
                 return remaining.isEmpty()
@@ -520,12 +614,12 @@ object LiveSpeechPolicy {
         // Block ONLY when current turn is unambiguously:
         // (a) a bare "buka <knownApp>" or "<knownApp> bukan <wrongApp>" app-open command, OR
         // (b) a pure directional scroll ("geser ke bawah", "scroll up") with zero search/typing words!
-        val isPureScrollOnly = Regex("^(?:coba\\s+|tolong\\s+)?(?:geser|scroll|gulir)(?:\\s+ke)?\\s+(?:atas|bawah|kiri|kanan|up|down|left|right)(?:\\s+\\w+)?$")
+        val isPureScrollOnly = Regex("^(?:coba\\s+|tolong\\s+|ช่วย\\s*|กรุณา\\s*)?(?:geser|scroll|gulir|เลื่อน|ปัด)(?:\\s+ke)?\\s*(?:atas|bawah|kiri|kanan|ขึ้น|ลง|ซ้าย|ขวา|บน|ล่าง|up|down|left|right)(?:\\s+\\w+)?$")
             .matches(cleanUser)
         if (isPureScrollOnly) return false
 
         val nonFiller = userWords.filter { tok ->
-            tok !in openAppFillerWords && !(cleanUser.contains("bukan $tok"))
+            tok !in openAppFillerWords && !(cleanUser.contains("bukan $tok") || cleanUser.contains("ไม่ใช่ $tok"))
         }
         val isBareKnownAppOpen = openAppCorrectionMarkers.containsMatchIn(cleanUser) &&
             !multiStepOrFollowUpMarkers.containsMatchIn(cleanUser) &&
@@ -545,7 +639,9 @@ object LiveSpeechPolicy {
     private val explicitExternalDeepActionVerbRegex = Regex(
         "\\b(cari\\w*|search|find|google|browsing|web|url|link|website|http|youtube|yt|spotify|lagu|musik|video|" +
             "shopee|tokopedia|tokped|beli|belanja|harga|maps|peta|rute\\w*|navigasi|arah\\w*|pulang|alamat\\w*|" +
-            "play\\s*store|install|unduh|download|wa|whatsapp|chat\\s+ke|hubungi)\\b"
+            "play\\s*store|install|unduh|download|wa|whatsapp|chat\\s+ke|hubungi)\\b|" +
+            "(ค้นหา|ค้น|ค้นเว็บ|เว็บ|ลิงก์|เว็บไซต์|ยูทูบ|เพลง|วิดีโอ|หนัง|ช้อปปี้|ลาซาด้า|ซื้อ|ช้อป|ราคา|แผนที่|เส้นทาง|" +
+            "นำทาง|กลับบ้าน|ที่อยู่|ดาวน์โหลด|ติดตั้ง|วอทส์แอพ|แชท|โทรหา)"
     )
 
     /**
@@ -583,23 +679,23 @@ object LiveSpeechPolicy {
         setOf("twitter", "x", "twit"),
         setOf("telegram", "tele", "tg"),
         setOf("spotify"),
-        setOf("maps", "gmaps", "peta"),
-        setOf("camera", "kamera"),
-        setOf("gallery", "galeri"),
-        setOf("settings", "setelan", "pengaturan"),
+        setOf("maps", "gmaps", "peta", "แผนที่"),
+        setOf("camera", "kamera", "กล้อง"),
+        setOf("gallery", "galeri", "แกลเลอรี", "รูปภาพ"),
+        setOf("settings", "setelan", "pengaturan", "ตั้งค่า"),
         setOf("chrome", "browser", "google"),
         setOf("gmail", "email", "mail"),
-        setOf("notes", "catatan", "note", "memo"),
-        setOf("calendar", "kalender"),
-        setOf("clock", "jam"),
+        setOf("notes", "catatan", "note", "memo", "บันทึก", "โน้ต"),
+        setOf("calendar", "kalender", "ปฏิทิน"),
+        setOf("clock", "jam", "นาฬิกา", "นาฬิกาปลุก"),
         setOf("facebook", "fb", "pesbuk"),
         setOf("gojek"),
         setOf("grab"),
         setOf("playstore", "play", "store"),
-        setOf("files", "myfiles", "berkas", "file"),
-        setOf("voicenote", "recorder", "perekam"),
-        setOf("dialer", "phone", "telepon", "telpon"),
-        setOf("contacts", "kontak"),
+        setOf("files", "myfiles", "berkas", "file", "ไฟล์"),
+        setOf("voicenote", "recorder", "perekam", "อัดเสียง"),
+        setOf("dialer", "phone", "telepon", "telpon", "โทรศัพท์", "โทร"),
+        setOf("contacts", "kontak", "รายชื่อ", "รายชื่อผู้ติดต่อ"),
         setOf("messages", "sms"),
         setOf("bca", "mbca", "mybca"),
         setOf("bri", "brimo"),
@@ -607,16 +703,19 @@ object LiveSpeechPolicy {
         setOf("mandiri", "livin"),
         setOf("chatgpt", "gpt"),
         setOf("mobilelegends", "ml", "mlbb"),
-        setOf("weather", "cuaca"),
-        setOf("translate", "penerjemah"),
-        setOf("calculator", "kalkulator")
+        setOf("weather", "cuaca", "สภาพอากาศ", "อากาศ"),
+        setOf("translate", "penerjemah", "แปลภาษา", "แปล"),
+        setOf("calculator", "kalkulator", "เครื่องคิดเลข")
     )
 
     private val implicitAppLaunchTaskRegex = Regex(
         "\\b(cari\\w*|kirim\\w*|balas\\w*|chat|pesan|dm|telepon|telpon|call|video|lagu|musik|putar|mainkan|nonton|tonton|film|" +
             "rute\\w*|arah\\w*|navigasi|foto|rekam|selfie|story|posting|post|buat|bikin|catat|alarm|timer|jadwal|" +
             "email|belanja|beli|cek|lihat|liat|baca|pesan\\s+makan|ojek|taksi|transfer|bayar|scan|qris|edit|main|game|" +
-            "balik\\s+ke\\s+aplikasi|aplikasi\\s+tadi|favorit\\w*)\\b"
+            "balik\\s+ke\\s+aplikasi|aplikasi\\s+tadi|favorit\\w*)\\b|" +
+            "(ค้นหา|ค้น|ส่ง|ตอบ|แชท|ข้อความ|โทร|วิดีโอ|เพลง|เล่น|ดู|หนัง|เส้นทาง|นำทาง|ถ่ายรูป|อัดเสียง|สตอรี่|โพสต์|" +
+            "สร้าง|จด|ปลุก|ตัวจับเวลา|ปฏิทิน|อีเมล|ช้อป|ซื้อ|อ่าน|สั่งอาหาร|เรียกรถ|โอน|จ่าย|สแกน|แก้ไข|เล่นเกม|เกม|" +
+            "กลับไปแอป|แอปก่อนหน้า|รายการโปรด)"
     )
 
     private fun buildAppMatchTokenSet(appName: String, resolvedPackage: String): Set<String> {
@@ -683,7 +782,7 @@ object LiveSpeechPolicy {
         // Reject clipped 1-word ASR noise fragments (e.g. "Tobi" or "buka Tobi" -> "Tokopedia"),
         // while allowing ALL real multi-word commands ("Buka cuaca hari ini", "Hitung 25 kali 48")
         // AND natural 2-turn choice replies ("Yang oren", "Yang pertama", "Yang kanan")!
-        if (nonFillerWords.size >= 2 || (userWords.size >= 2 && cleanUser.startsWith("yang "))) return true
+        if (nonFillerWords.size >= 2 || (userWords.size >= 2 && (cleanUser.startsWith("yang ") || cleanUser.startsWith("อัน") || cleanUser.startsWith("แบบ")))) return true
         return false
     }
 
@@ -737,7 +836,8 @@ object LiveSpeechPolicy {
 
     private fun normalizeSpeech(raw: String): String =
         raw.lowercase(Locale.ROOT)
-            .replace(Regex("[^a-z0-9\\s]"), " ")
+            // Keep Thai script (\u0E00..\u0E7F) alongside Latin/digits so Thai commands survive normalization
+            .replace(Regex("[^a-z0-9\\u0E00-\\u0E7F\\s]"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
 }
@@ -811,7 +911,7 @@ class LiveTurnActionTracker {
                 if (sameKeyCount >= maxAllowed) {
                     return Decision(
                         allowed = false,
-                        blockReason = "ACTION_ALREADY_DONE: Tombol '$normKey' sudah ditekan ${sameKeyCount}x pada perintah ini dan frame layar terbaru sudah dikirim. HENTIKAN aksi sekarang dan tunggu perintah baru pengguna."
+                        blockReason = "ACTION_ALREADY_DONE: ปุ่ม '$normKey' ถูกกดแล้ว ${sameKeyCount}x ในคำสั่งนี้ และได้ส่งเฟรมหน้าจอล่าสุดแล้ว หยุดการกระทำตอนนี้และรอคำสั่งใหม่จากผู้ใช้"
                     )
                 }
             }
@@ -827,7 +927,7 @@ class LiveTurnActionTracker {
                 if (sameDirCount >= maxAllowed) {
                     return Decision(
                         allowed = false,
-                        blockReason = "ACTION_ALREADY_DONE: Layar sudah digulir ${sameDirCount}x ke '$normKey' dan layar terbaru sudah dikirim. BERHENTI menggulir sekarang dan tunggu perintah pengguna."
+                        blockReason = "ACTION_ALREADY_DONE: เลื่อนหน้าจอไปทาง '$normKey' แล้ว ${sameDirCount}x และได้ส่งหน้าจอล่าสุดแล้ว หยุดเลื่อนตอนนี้และรอคำสั่งผู้ใช้"
                     )
                 }
             }
@@ -844,7 +944,7 @@ class LiveTurnActionTracker {
                     if (nearCount >= maxAllowed) {
                         return Decision(
                             allowed = false,
-                            blockReason = "ACTION_ALREADY_DONE: Titik sekitar ($xNorm,$yNorm) di layar ini sudah diketuk. DILARANG mengulang ketukan yang sama — tunggu perintah pengguna."
+                            blockReason = "ACTION_ALREADY_DONE: จุดบริเวณ ($xNorm,$yNorm) บนหน้าจอนี้ถูกแตะแล้ว ห้ามแตะซ้ำจุดเดิม — รอคำสั่งผู้ใช้"
                         )
                     }
                 }
@@ -873,7 +973,7 @@ class LiveTurnActionTracker {
                 ) {
                     return Decision(
                         allowed = false,
-                        blockReason = "ACTION_ALREADY_DONE: Elemen tersebut sudah diketuk pada perintah ini. Tunggu perintah pengguna berikutnya."
+                        blockReason = "ACTION_ALREADY_DONE: องค์ประกอบนั้นถูกแตะแล้วในคำสั่งนี้ รอคำสั่งถัดไปจากผู้ใช้"
                     )
                 }
             }
@@ -883,7 +983,7 @@ class LiveTurnActionTracker {
                 if (sameCount >= 1) {
                     return Decision(
                         allowed = false,
-                        blockReason = "ACTION_ALREADY_DONE: '$normKey' sudah dijalankan pada perintah ini."
+                        blockReason = "ACTION_ALREADY_DONE: '$normKey' ถูกเรียกแล้วในคำสั่งนี้"
                     )
                 }
             }
@@ -895,7 +995,7 @@ class LiveTurnActionTracker {
                 if (sameCount >= maxAllowed) {
                     return Decision(
                         allowed = false,
-                        blockReason = "ACTION_ALREADY_DONE: Kontrol '$normKey' sudah dijalankan pada perintah ini."
+                        blockReason = "ACTION_ALREADY_DONE: คำสั่งควบคุม '$normKey' ถูกเรียกแล้วในคำสั่งนี้"
                     )
                 }
             }
@@ -929,18 +1029,26 @@ class LiveTurnActionTracker {
         Regex("\\b(\\d)\\s*(?:kali|x)\\b").find(clean)?.let { m ->
             return m.groupValues[1].toIntOrNull()?.coerceIn(1, 5)
         }
+        Regex("(\\d)\\s*(?:ครั้ง|รอบ)").find(clean)?.let { m ->
+            return m.groupValues[1].toIntOrNull()?.coerceIn(1, 5)
+        }
         return when {
             Regex("\\bdua\\s+kali\\b").containsMatchIn(clean) -> 2
             Regex("\\btiga\\s+kali\\b").containsMatchIn(clean) -> 3
             Regex("\\bempat\\s+kali\\b").containsMatchIn(clean) -> 4
             Regex("\\blima\\s+kali\\b").containsMatchIn(clean) -> 5
+            Regex("สอง\\s*ครั้ง").containsMatchIn(clean) -> 2
+            Regex("สาม\\s*ครั้ง").containsMatchIn(clean) -> 3
+            Regex("สี่\\s*ครั้ง").containsMatchIn(clean) -> 4
+            Regex("ห้า\\s*ครั้ง").containsMatchIn(clean) -> 5
             else -> null
         }
     }
 
     private fun hasMultiScrollIntent(raw: String): Boolean {
         val clean = raw.lowercase(Locale.ROOT)
-        return Regex("\\b(terus|sampai\\s+(?:bawah|atas|ketemu)|termurah|paling\\s+murah|bandingkan|cari\\s+harga|semua)\\b")
+        return Regex("\\b(terus|sampai\\s+(?:bawah|atas|ketemu)|termurah|paling\\s+murah|bandingkan|cari\\s+harga|semua)\\b|" +
+            "(จนกว่าจะเจอ|ถูกที่สุด|ราคาถูก|เปรียบเทียบ|หาทั้งหมด|ทั้งหมด|ต่อไปเรื่อย)")
             .containsMatchIn(clean)
     }
 }

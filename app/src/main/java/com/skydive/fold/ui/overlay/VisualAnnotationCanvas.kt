@@ -50,6 +50,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.graphics.BitmapFactory
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntSize
 import com.skydive.fold.SkydiveApp
 import com.skydive.fold.core.routing.AgentPhase
 import com.skydive.fold.ui.theme.SkydiveColors
@@ -96,6 +103,24 @@ fun VisualAnnotationOverlay() {
     }.collectAsState(initial = SkydiveApp.instance.configStore.config.value.enableGlidingCursor)
 
     val sessionActive = liveActive || phase == AgentPhase.THINKING || phase == AgentPhase.ACTING
+
+    // Joyride cursor: real pointer bitmap + continuous idle rocking phase.
+    val context = LocalContext.current
+    val cursorBitmap = remember {
+        BitmapFactory.decodeResource(context.resources, com.skydive.fold.R.drawable.cursor)?.asImageBitmap()
+    }
+    val cursorIdle = remember { CursorIdle() }
+    var cursorClockMs by remember { mutableLongStateOf(0L) }
+    val cursorActive = sessionActive || annotation != null
+    LaunchedEffect(cursorActive, enableGlidingCursor) {
+        if (!cursorActive || !enableGlidingCursor) {
+            cursorIdle.reset()
+            return@LaunchedEffect
+        }
+        while (true) {
+            withFrameNanos { frameNs -> cursorClockMs = frameNs / 1_000_000L }
+        }
+    }
 
     var startPt by remember { mutableStateOf(Offset(0.84f, 0.14f)) }
     var ctrlPt by remember { mutableStateOf(Offset(0.84f, 0.14f)) }
@@ -152,6 +177,7 @@ fun VisualAnnotationOverlay() {
 
             flightT.snapTo(0f)
             cursorAlpha.snapTo(1f)
+            cursorIdle.move(cursorClockMs, 400L)
             try {
                 launch {
                     rippleProgress.snapTo(0f)
@@ -192,6 +218,7 @@ fun VisualAnnotationOverlay() {
 
             val glideMs = (190 + (dist * 210f).roundToInt()).coerceIn(190, 360)
             val bankAngle = (dx * 20f).coerceIn(-10f, 10f)
+            cursorIdle.move(cursorClockMs, glideMs.toLong())
 
             rippleProgress.snapTo(1f)
             flightT.snapTo(0f)
@@ -217,6 +244,7 @@ fun VisualAnnotationOverlay() {
                     startPt = Offset(tx, ty)
                     ctrlPt = Offset((tx + ex) * 0.5f, (ty + ey) * 0.5f)
                     endPt = Offset(ex, ey)
+                    cursorIdle.move(cursorClockMs, 300L)
                     flightT.snapTo(0f)
                     launch {
                         rippleProgress.snapTo(0f)
@@ -349,25 +377,20 @@ fun VisualAnnotationOverlay() {
 
                     val primaryStyle = SkyTwoFingerPalette.fingerOne
                     val rp = rippleProgress.value
+                    val idleAngle = if (enableGlidingCursor) cursorIdle.angle(cursorClockMs) else 0f
                     if (rp in 0.01f..0.98f) {
                         val contactPx = Offset(endPt.x * size.width, endPt.y * size.height)
-                        drawCircle(
-                            color = primaryStyle.rimStart.copy(alpha = (1f - rp) * 0.58f * alpha),
-                            radius = 12f + (rp * 50f),
-                            center = contactPx,
-                            style = Stroke(width = 3.8f)
-                        )
+                        drawJoyridePulseRing(contactPx, rp, alpha)
                     }
 
-                    drawSmooth3dSkyCursor(
-                        bodyPath = mascotBodyPath,
+                    drawJoyrideCursor(
+                        bitmap = cursorBitmap,
                         tip = tipPx,
-                        scale = pressScale.value * dpiScale,
-                        rotationDeg = tiltDeg.value,
-                        gaze = gazeDir,
+                        rotationDeg = tiltDeg.value + idleAngle,
+                        scale = pressScale.value,
                         alpha = alpha,
-                        style = primaryStyle,
                         badgeNumber = if (isTwoFinger) 1 else null,
+                        badgeBg = primaryStyle.badgeBg,
                         badgeTextPaint = badgeTextPaint
                     )
 
@@ -378,22 +401,16 @@ fun VisualAnnotationOverlay() {
                         val by2 = s2Start.y + (s2End.y - s2Start.y) * t
                         val tip2Px = Offset(bx2 * size.width, by2 * size.height - floatBobPx * 0.5f)
                         if (rp in 0.01f..0.98f) {
-                            drawCircle(
-                                color = secondStyle.rimStart.copy(alpha = (1f - rp) * 0.58f * alpha),
-                                radius = 12f + (rp * 48f),
-                                center = tip2Px,
-                                style = Stroke(width = 3.8f)
-                            )
+                            drawJoyridePulseRing(tip2Px, rp, alpha)
                         }
-                        drawSmooth3dSkyCursor(
-                            bodyPath = mascotBodyPath,
+                        drawJoyrideCursor(
+                            bitmap = cursorBitmap,
                             tip = tip2Px,
-                            scale = 0.98f * dpiScale,
-                            rotationDeg = -tiltDeg.value,
-                            gaze = Offset(-gazeDir.x, -gazeDir.y),
+                            rotationDeg = -tiltDeg.value - idleAngle,
+                            scale = 0.98f,
                             alpha = alpha,
-                            style = secondStyle,
                             badgeNumber = 2,
+                            badgeBg = secondStyle.badgeBg,
                             badgeTextPaint = badgeTextPaint
                         )
                     }
@@ -440,6 +457,75 @@ fun VisualAnnotationOverlay() {
                     fontWeight = FontWeight.Medium,
                     lineHeight = 18.sp
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Joyride pulse ring: dark ink halo plus a crisp white inner ring, expanding from 25% to 100%
+ * of its 27dp radius while fading out.
+ */
+private fun DrawScope.drawJoyridePulseRing(center: Offset, progress: Float, alpha: Float) {
+    val d = density
+    val fade = ((1f - progress) * alpha).coerceIn(0f, 1f)
+    val radius = 27f * d * (0.25f + 0.75f * progress)
+    drawCircle(
+        color = Color(0xFF161522).copy(alpha = fade),
+        radius = radius,
+        center = center,
+        style = Stroke(width = 5f * d)
+    )
+    drawCircle(
+        color = Color.White.copy(alpha = fade),
+        radius = radius,
+        center = center,
+        style = Stroke(width = 3f * d)
+    )
+}
+
+/**
+ * Joyride pointer: 44dp cursor bitmap whose rounded tip (4dp, 4dp) sits on the target point.
+ * Rotation (idle rocking + bank) and press scale happen around that tip.
+ */
+private fun DrawScope.drawJoyrideCursor(
+    bitmap: ImageBitmap?,
+    tip: Offset,
+    rotationDeg: Float,
+    scale: Float,
+    alpha: Float,
+    badgeNumber: Int? = null,
+    badgeBg: Color = Color(0xFF2563EB),
+    badgeTextPaint: android.graphics.Paint? = null
+) {
+    val d = density
+    if (bitmap != null) {
+        val pivot = 4f * d
+        val cursorSize = (44f * d).roundToInt().coerceAtLeast(1)
+        withTransform({
+            translate(left = tip.x, top = tip.y)
+            rotate(degrees = rotationDeg, pivot = Offset.Zero)
+            scale(scaleX = scale, scaleY = scale, pivot = Offset.Zero)
+            translate(left = -pivot, top = -pivot)
+        }) {
+            drawImage(
+                image = bitmap,
+                dstOffset = IntOffset.Zero,
+                dstSize = IntSize(cursorSize, cursorSize),
+                alpha = alpha
+            )
+        }
+    }
+    if (badgeNumber != null) {
+        val c = Offset(tip.x + 2f * d * scale, tip.y - 14f * d * scale)
+        val r = 9f * d * scale
+        drawCircle(color = Color.White.copy(alpha = 0.95f * alpha), radius = r, center = c)
+        drawCircle(color = badgeBg.copy(alpha = alpha), radius = r * 0.82f, center = c)
+        if (badgeTextPaint != null) {
+            badgeTextPaint.textSize = 11f * d * scale
+            badgeTextPaint.alpha = (alpha * 255f).roundToInt().coerceIn(0, 255)
+            drawIntoCanvas { canvas ->
+                canvas.nativeCanvas.drawText(badgeNumber.toString(), c.x, c.y + 3.8f * d * scale, badgeTextPaint)
             }
         }
     }

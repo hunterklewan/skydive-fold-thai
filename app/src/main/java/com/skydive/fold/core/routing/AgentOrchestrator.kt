@@ -79,7 +79,7 @@ class AgentOrchestrator(
             it.copy(
                 phase = if (isListening) AgentPhase.LISTENING else if (it.phase == AgentPhase.LISTENING) AgentPhase.IDLE else it.phase,
                 liveTranscript = text,
-                statusHeadline = if (isListening) "Mendengarkan..." else it.statusHeadline
+                statusHeadline = if (isListening) "กำลังฟัง..." else it.statusHeadline
             )
         }
     }
@@ -87,7 +87,7 @@ class AgentOrchestrator(
     fun confirmPendingAction(proceed: Boolean) {
         confirmationGate?.complete(proceed)
         confirmationGate = null
-        if (!proceed) stop("Dibatalkan")
+        if (!proceed) stop("ยกเลิกแล้ว")
     }
 
     fun resumeFromSecureHandoff() {
@@ -95,7 +95,7 @@ class AgentOrchestrator(
         handoffResumeGate = null
     }
 
-    fun stop(reason: String = "Dihentikan") {
+    fun stop(reason: String = "หยุดแล้ว") {
         confirmationGate?.complete(false)
         confirmationGate = null
         handoffResumeGate?.complete(false)
@@ -219,8 +219,8 @@ class AgentOrchestrator(
             _uiState.update {
                 it.copy(
                     phase = AgentPhase.ERROR,
-                    statusHeadline = "Aksesibilitas belum aktif",
-                    detailMessage = "Aktifkan Layanan Aksesibilitas Skydive Fold terlebih dahulu."
+                    statusHeadline = "บริการการเข้าถึงยังไม่เปิดใช้งาน",
+                    detailMessage = "กรุณาเปิดใช้งานบริการการเข้าถึงของ Skydive Fold ก่อน"
                 )
             }
             return
@@ -241,7 +241,7 @@ class AgentOrchestrator(
             it.copy(
                 phase = AgentPhase.THINKING,
                 currentGoal = goal,
-                statusHeadline = "Memproses...",
+                statusHeadline = "กำลังประมวลผล...",
                 detailMessage = "",
                 stepNumber = 0,
                 visualAnnotation = null
@@ -289,8 +289,8 @@ class AgentOrchestrator(
                 _uiState.update {
                     it.copy(
                         phase = AgentPhase.ERROR,
-                        statusHeadline = "Gemini API Key kosong",
-                        detailMessage = "Isi Gemini API Key di Setelan untuk perintah kompleks."
+                        statusHeadline = "ไม่มี Gemini API Key",
+                        detailMessage = "กรุณากรอก Gemini API Key ในการตั้งค่าสำหรับคำสั่งที่ซับซ้อน"
                     )
                 }
                 return
@@ -307,10 +307,10 @@ class AgentOrchestrator(
             var stepsDone = 0
 
             for (step in 1..maxSteps) {
-                _uiState.update { it.copy(phase = AgentPhase.THINKING, stepNumber = step, statusHeadline = "Langkah $step...") }
+                _uiState.update { it.copy(phase = AgentPhase.THINKING, stepNumber = step, statusHeadline = "ขั้นตอนที่ $step...") }
                 val snap = currentBridge.captureSnapshot(includeScreenshot = true, forceFresh = true, drawMarks = true)
                 if (snap.isFlagSecureDetected) {
-                    val resumed = pauseForSecureHandoff("Layar aman terdeteksi. Selesaikan secara manual.")
+                    val resumed = pauseForSecureHandoff("ตรวจพบหน้าจอปลอดภัย กรุณาดำเนินการด้วยตนเอง")
                     if (!resumed) return
                     continue
                 }
@@ -339,7 +339,7 @@ class AgentOrchestrator(
 
                 val action = parseAction(resp.payload, snap)
                 if (action is AgentAction.Done) {
-                    val ans = action.answer.ifBlank { "Selesai" }
+                    val ans = action.answer.ifBlank { "เสร็จแล้ว" }
                     _uiState.update {
                         it.copy(
                             phase = AgentPhase.DONE,
@@ -416,8 +416,8 @@ class AgentOrchestrator(
             _uiState.update {
                 it.copy(
                     phase = AgentPhase.DONE,
-                    statusHeadline = "Batas langkah tercapai",
-                    detailMessage = "Silakan lanjutkan dengan perintah berikutnya."
+                    statusHeadline = "ถึงขีดจำกัดจำนวนขั้นตอนแล้ว",
+                    detailMessage = "กรุณาดำเนินการต่อด้วยคำสั่งถัดไป"
                 )
             }
         } catch (_: CancellationException) {
@@ -427,7 +427,7 @@ class AgentOrchestrator(
             _uiState.update {
                 it.copy(
                     phase = AgentPhase.ERROR,
-                    statusHeadline = "Gagal menjalankan perintah",
+                    statusHeadline = "รันคำสั่งไม่สำเร็จ",
                     detailMessage = t.message?.take(120).orEmpty()
                 )
             }
@@ -465,22 +465,22 @@ class AgentOrchestrator(
         return when (act) {
             "tap" -> {
                 val id = p.som_id
-                if (id != null) AgentAction.TapNode(id, p.instruction ?: "Ketuk #$id", sensitive)
-                else AgentAction.TapNormalized(p.x ?: 500, p.y ?: 500, p.instruction ?: "Ketuk", sensitive)
+                if (id != null) AgentAction.TapNode(id, p.instruction ?: "แตะ #$id", sensitive)
+                else AgentAction.TapNormalized(p.x ?: 500, p.y ?: 500, p.instruction ?: "แตะ", sensitive)
             }
-            "tap_xy" -> AgentAction.TapNormalized((p.x ?: 500).coerceIn(0, 1000), (p.y ?: 500).coerceIn(0, 1000), p.instruction ?: "Ketuk", sensitive)
+            "tap_xy" -> AgentAction.TapNormalized((p.x ?: 500).coerceIn(0, 1000), (p.y ?: 500).coerceIn(0, 1000), p.instruction ?: "แตะ", sensitive)
             "long_press" -> {
                 val id = p.som_id
-                if (id != null) AgentAction.LongPressNode(id, (p.duration_ms ?: 750).toLong(), p.instruction ?: "Tekan lama", sensitive)
-                else AgentAction.LongPressNormalized(p.x ?: 500, p.y ?: 500, (p.duration_ms ?: 750).toLong(), p.instruction ?: "Tekan lama", sensitive)
+                if (id != null) AgentAction.LongPressNode(id, (p.duration_ms ?: 750).toLong(), p.instruction ?: "แตะค้าง", sensitive)
+                else AgentAction.LongPressNormalized(p.x ?: 500, p.y ?: 500, (p.duration_ms ?: 750).toLong(), p.instruction ?: "แตะค้าง", sensitive)
             }
-            "long_press_xy" -> AgentAction.LongPressNormalized(p.x ?: 500, p.y ?: 500, (p.duration_ms ?: 750).toLong(), p.instruction ?: "Tekan lama", sensitive)
+            "long_press_xy" -> AgentAction.LongPressNormalized(p.x ?: 500, p.y ?: 500, (p.duration_ms ?: 750).toLong(), p.instruction ?: "แตะค้าง", sensitive)
             "double_tap" -> {
                 val id = p.som_id
-                if (id != null) AgentAction.DoubleTapNode(id, p.instruction ?: "Ketuk ganda")
-                else AgentAction.DoubleTapNormalized(p.x ?: 500, p.y ?: 500, p.instruction ?: "Ketuk ganda")
+                if (id != null) AgentAction.DoubleTapNode(id, p.instruction ?: "แตะสองครั้ง")
+                else AgentAction.DoubleTapNormalized(p.x ?: 500, p.y ?: 500, p.instruction ?: "แตะสองครั้ง")
             }
-            "drag_xy" -> AgentAction.DragNormalized(p.x1 ?: p.x ?: 500, p.y1 ?: p.y ?: 500, p.x2 ?: 500, p.y2 ?: 500, (p.duration_ms ?: 450).toLong(), p.instruction ?: "Seret")
+            "drag_xy" -> AgentAction.DragNormalized(p.x1 ?: p.x ?: 500, p.y1 ?: p.y ?: 500, p.x2 ?: 500, p.y2 ?: 500, (p.duration_ms ?: 450).toLong(), p.instruction ?: "ลาก")
             "pinch_zoom" -> AgentAction.PinchZoom(p.x ?: 500, p.y ?: 500, p.zoom_in ?: true, p.spread ?: 220, (p.duration_ms ?: 420).toLong())
             "two_finger_tap" -> AgentAction.TwoFingerTap(p.x1 ?: 350, p.y1 ?: 500, p.x2 ?: 650, p.y2 ?: 500, (p.duration_ms ?: 110).toLong())
             "type" -> AgentAction.TypeText(p.som_id, p.text.orEmpty(), p.submit == true, p.append == true, p.clear_only == true, p.x, p.y)
@@ -527,21 +527,21 @@ class AgentOrchestrator(
                     else -> DeepIntentKind.WEB_SEARCH
                 }
                 val q = if (kind == DeepIntentKind.WHATSAPP_CHAT && !p.message.isNullOrBlank()) "${p.query}|${p.message}" else p.query.orEmpty()
-                AgentAction.LaunchDeepIntent(kind, q, p.instruction ?: "Aksi cepat")
+                AgentAction.LaunchDeepIntent(kind, q, p.instruction ?: "การทำงานด่วน")
             }
             "device_control" -> {
                 val kind = runCatching { DeviceControlKind.valueOf(p.control.orEmpty().uppercase()) }.getOrNull()
-                    ?: return AgentAction.Done(p.answer ?: "Kontrol tidak dikenal")
+                    ?: return AgentAction.Done(p.answer ?: "ไม่รู้จักการควบคุม")
                 AgentAction.DeviceControl(kind, p.value, p.minutes, p.text ?: p.stream, p.instruction ?: kind.name, sensitive)
             }
             "guide" -> {
                 val b: NodeRect? = p.som_id?.let { id -> snap.nodes.firstOrNull { it.somId == id }?.boundsNorm }
-                AgentAction.GuideHighlight(p.som_id, b, p.instruction ?: "Ketuk di sini")
+                AgentAction.GuideHighlight(p.som_id, b, p.instruction ?: "แตะตรงนี้")
             }
             "wait" -> AgentAction.Wait((p.duration_ms ?: 1000).toLong(), p.expected_text)
-            "handoff" -> AgentAction.RequestSecureHandoff(p.instruction ?: "Layar aman")
-            "ask_user" -> AgentAction.AskUser(p.answer ?: p.instruction ?: "Butuh konfirmasi")
-            "done" -> AgentAction.Done(p.answer ?: p.instruction ?: "Selesai")
+            "handoff" -> AgentAction.RequestSecureHandoff(p.instruction ?: "หน้าจอปลอดภัย")
+            "ask_user" -> AgentAction.AskUser(p.answer ?: p.instruction ?: "ต้องการการยืนยัน")
+            "done" -> AgentAction.Done(p.answer ?: p.instruction ?: "เสร็จแล้ว")
             else -> AgentAction.UnknownAction(act)
         }
     }

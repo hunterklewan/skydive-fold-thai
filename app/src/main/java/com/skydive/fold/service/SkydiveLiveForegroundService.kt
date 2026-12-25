@@ -196,10 +196,10 @@ class SkydiveLiveForegroundService : Service() {
             if (nm.getNotificationChannel(CHANNEL_ID) == null) {
                 val ch = NotificationChannel(
                     CHANNEL_ID,
-                    "Skydive Live (Suara & Layar)",
+                    "Skydive Live (เสียงและหน้าจอ)",
                     NotificationManager.IMPORTANCE_LOW
                 ).apply {
-                    description = "Menjaga mikrofon & penglihatan layar tetap aktif di semua aplikasi saat sesi Live berjalan"
+                    description = "ดูแลไมโครโฟนและการมองเห็นหน้าจอให้ทำงานอยู่ตลอดในทุกแอประหว่างเซสชัน Live"
                     setShowBadge(false)
                 }
                 nm.createNotificationChannel(ch)
@@ -218,18 +218,18 @@ class SkydiveLiveForegroundService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val title = when {
-            withProjection && withMic -> "Skydive Live Aktif (Suara + Layar)"
-            withProjection -> "Mata Real-Time Sky Aktif"
-            else -> "Skydive Live Aktif (Mikrofon)"
+            withProjection && withMic -> "Skydive Live ทำงาน (เสียง + หน้าจอ)"
+            withProjection -> "ดวงตา Sky แบบเรียลไทม์ทำงาน"
+            else -> "Skydive Live ทำงาน (ไมโครโฟน)"
         }
-        val subtitle = "Ngobrol langsung kapan saja · Otomatis jeda di m-Banking"
+        val subtitle = "คุยได้ทันทีทุกเมื่อ · หยุดอัตโนมัติในแอปธนาคาร (m-Banking)"
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_sky_status)
             .setContentTitle(title)
             .setContentText(subtitle)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
-            .addAction(0, "Matikan", stopPi)
+            .addAction(0, "ปิด", stopPi)
             .build()
     }
 

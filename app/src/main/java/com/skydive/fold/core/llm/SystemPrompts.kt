@@ -8,8 +8,8 @@ object SystemPrompts {
      * Ultra-lean single-engine system prompt for text-command fallback (Gemini Flash Lite).
      */
     fun buildMainSystemPrompt(mode: AgentMode, languageTag: String): String {
-        val langHint = if (languageTag.startsWith("id")) {
-            "Respond concisely in clean Bahasa Indonesia (1 short sentence, no filler)."
+        val langHint = if (languageTag.startsWith("th")) {
+            "Respond concisely in natural Thai (1 short sentence, no filler). ตอบเป็นภาษาไทยสั้น กระชับ เท่านั้น (ไม่เกิน 1 ประโยค)"
         } else {
             "Respond in crisp, direct English (1 short sentence, no filler)."
         }

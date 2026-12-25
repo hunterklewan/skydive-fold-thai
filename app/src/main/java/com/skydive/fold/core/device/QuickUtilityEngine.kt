@@ -8,26 +8,40 @@ import kotlin.math.pow
 import kotlin.math.roundToLong
 
 /**
- * Pure-Kotlin Rp 0 (<5ms) instant calculator & unit converter for Indonesian and English voice commands.
+ * Pure-Kotlin Rp 0 (<5ms) instant calculator & unit converter for Thai and English voice commands.
  * Supports:
- * - Arithmetic: "hitung 150000 kali 15", "berapa 250 ribu dibagi 4", "18 persen dari 450000", "(120 + 80) * 3"
+ * - Arithmetic: "คำนวณ 150000 คูณ 15", "250 พัน หาร 4", "20 เปอร์เซ็นต์ของ 450000", "(120 + 80) * 3"
  * - Length, Mass, Temperature, Data Size, and Time unit conversions.
  */
 object QuickUtilityEngine {
 
-    private val idSymbols = DecimalFormatSymbols(Locale.forLanguageTag("id-ID")).apply {
-        groupingSeparator = '.'
-        decimalSeparator = ','
+    private val thSymbols = DecimalFormatSymbols(Locale.forLanguageTag("th-TH")).apply {
+        groupingSeparator = ','
+        decimalSeparator = '.'
     }
     // DecimalFormat is NOT thread-safe -> use ThreadLocal instances
-    private val intFormat = ThreadLocal.withInitial { DecimalFormat("#,##0", idSymbols) }
-    private val decFormat = ThreadLocal.withInitial { DecimalFormat("#,##0.##", idSymbols) }
+    private val intFormat = ThreadLocal.withInitial { DecimalFormat("#,##0", thSymbols) }
+    private val decFormat = ThreadLocal.withInitial { DecimalFormat("#,##0.##", thSymbols) }
+
+    private const val UNIT_PATTERN =
+        "km|กิโลเมตร|kilometer|m|เมตร|meter|cm|เซนติเมตร|centimeter|sentimeter|mm|มิลลิเมตร|milimeter|" +
+            "mil|ไมล์|mile|miles|inci|นิ้ว|inch|kaki|ฟุต|ft|feet|kg|กิโลกรัม|kilogram|kilo|g|กรัม|gr|gram|mg|มิลลิกรัม|" +
+            "ons|oz|ออนซ์|ounce|ounces|lb|lbs|pon|ปอนด์|c|celcius|celsius|องศาเซลเซียส|เซลเซียส|derajat\\s+celcius|derajat\\s+celsius|" +
+            "f|fahrenheit|ฟาเรนไฮต์|องศาฟาเรนไฮต์|derajat\\s+fahrenheit|k|kelvin|เคลวิน|" +
+            "tb|terabyte|เทระไบต์|gb|gigabyte|กิกะไบต์|mb|megabyte|เมกะไบต์|kb|kilobyte|กิโลไบต์|" +
+            "jam|hour|hours|ชั่วโมง|ชม\\.?|menit|minute|minutes|นาที|detik|second|seconds|วินาที|วิ"
+
+    private val convRegex = Regex(
+        "^(?:(?:konversi|ubah|berapa|convert|แปลง(?:หน่วย)?|เปลี่ยน(?:หน่วย)?)\\s*)?" +
+            "(-?(?:\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?|\\d+(?:[.,]\\d+)?))\\s*($UNIT_PATTERN)" +
+            "\\s*(?:ke|jadi|to|in|=|sama\\s+dengan\\s+berapa|เป็น|เท่ากับ)\\s*($UNIT_PATTERN)$"
+    )
 
     fun tryEvaluate(rawLower: String): String? {
         val s = rawLower.trim()
         if (s.isEmpty() || s.length > 90) return null
         // Never intercept explicit "buka kalkulator ..." requests
-        if (s.contains("kalkulator") || s.contains("calculator")) return null
+        if (s.contains("kalkulator") || s.contains("calculator") || s.contains("เครื่องคิดเลข")) return null
 
         tryUnitConversion(s)?.let { return it }
         tryPercentageOf(s)?.let { return it }
@@ -37,19 +51,18 @@ object QuickUtilityEngine {
 
     private fun tryPercentageOf(s: String): String? {
         val pctRegex = Regex(
-            "^(?:(?:berapa|hitung|hasil)\\s+)?(\\d+(?:[.,]\\d+)?)\\s*(?:%|persen|percent)\\s+(?:dari|of)\\s+(\\d+(?:[.,]\\d+)?)(?:\\s*(ribu|rb|juta|jt|miliar|milyar))?$"
+            "^(?:(?:berapa|hitung|hasil|คำนวณ|คิด|หา)\\s*)?" +
+                "(\\d+(?:[.,]\\d+)?)\\s*(?:%|persen|percent|เปอร์เซ็นต์|เปอร์เซ็น|เปอร์เซนต์|เปอร์เซน|ร้อยละ)\\s*" +
+                "(?:dari|of|ของ)\\s*(\\d+(?:[.,]\\d+)?)(?:\\s*(ribu|rb|juta|jt|miliar|milyar|พัน|หมื่น|แสน|ล้าน))?$"
         )
         val m = pctRegex.find(s) ?: return null
         val pct = parseNumber(m.groupValues[1], "") ?: return null
         val base = parseNumber(m.groupValues[2], m.groupValues[3]) ?: return null
         val result = (pct / 100.0) * base
-        return "${formatNumber(pct)}% dari ${formatNumber(base)} = ${formatNumber(result)}"
+        return "${formatNumber(pct)}% ของ ${formatNumber(base)} = ${formatNumber(result)}"
     }
 
     private fun tryUnitConversion(s: String): String? {
-        val convRegex = Regex(
-            "^(?:(?:konversi|ubah|berapa|convert)\\s+)?(-?(?:\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?|\\d+(?:[.,]\\d+)?))\\s*(km|kilometer|m|meter|cm|centimeter|sentimeter|mm|milimeter|mil|mile|miles|inci|inch|kaki|ft|feet|kg|kilogram|kilo|g|gr|gram|mg|ons|oz|ounce|ounces|lb|lbs|pon|c|celcius|celsius|derajat\\s+celcius|derajat\\s+celsius|f|fahrenheit|derajat\\s+fahrenheit|k|kelvin|tb|terabyte|gb|gigabyte|mb|megabyte|kb|kilobyte|jam|hour|hours|menit|minute|minutes|detik|second|seconds)\\s+(?:ke|jadi|to|in|=|sama dengan berapa)\\s+(km|kilometer|m|meter|cm|centimeter|sentimeter|mm|milimeter|mil|mile|miles|inci|inch|kaki|ft|feet|kg|kilogram|kilo|g|gr|gram|mg|ons|oz|ounce|ounces|lb|lbs|pon|c|celcius|celsius|derajat\\s+celcius|derajat\\s+celsius|f|fahrenheit|derajat\\s+fahrenheit|k|kelvin|tb|terabyte|gb|gigabyte|mb|megabyte|kb|kilobyte|jam|hour|hours|menit|minute|minutes|detik|second|seconds)$"
-        )
         val m = convRegex.find(s) ?: return null
         val value = parseNumber(m.groupValues[1], "") ?: return null
         val from = canonicalUnit(m.groupValues[2])
@@ -73,18 +86,18 @@ object QuickUtilityEngine {
 
         val lengthMeters = mapOf(
             "km" to 1000.0, "m" to 1.0, "cm" to 0.01, "mm" to 0.001,
-            "mil" to 1609.344, "inci" to 0.0254, "ft" to 0.3048
+            "ไมล์" to 1609.344, "นิ้ว" to 0.0254, "ฟุต" to 0.3048
         )
         val massGrams = mapOf(
             "kg" to 1000.0, "g" to 1.0, "mg" to 0.001,
-            "ons" to 100.0, "oz" to 28.349523125, "lb" to 453.59237
+            "ออนซ์" to 28.349523125, "ปอนด์" to 453.59237
         )
         val dataBytes = mapOf(
             "TB" to 1024.0.pow(4), "GB" to 1024.0.pow(3),
             "MB" to 1024.0.pow(2), "KB" to 1024.0
         )
         val timeSecs = mapOf(
-            "jam" to 3600.0, "menit" to 60.0, "detik" to 1.0
+            "ชั่วโมง" to 3600.0, "นาที" to 60.0, "วินาที" to 1.0
         )
 
         val tables = listOf(lengthMeters, massGrams, dataBytes, timeSecs)
@@ -101,58 +114,59 @@ object QuickUtilityEngine {
 
     private fun canonicalUnit(raw: String): String {
         return when (raw.trim().replace(Regex("\\s+"), " ")) {
-            "km", "kilometer" -> "km"
-            "m", "meter" -> "m"
-            "cm", "centimeter", "sentimeter" -> "cm"
-            "mm", "milimeter" -> "mm"
-            "mil", "mile", "miles" -> "mil"
-            "inci", "inch" -> "inci"
-            "kaki", "ft", "feet" -> "ft"
-            "kg", "kilogram", "kilo" -> "kg"
-            "g", "gr", "gram" -> "g"
-            "mg" -> "mg"
-            "ons" -> "ons"
-            "oz", "ounce", "ounces" -> "oz"
-            "lb", "lbs", "pon" -> "lb"
-            "c", "celcius", "celsius", "derajat celcius", "derajat celsius" -> "°C"
-            "f", "fahrenheit", "derajat fahrenheit" -> "°F"
-            "k", "kelvin" -> "K"
-            "tb", "terabyte" -> "TB"
-            "gb", "gigabyte" -> "GB"
-            "mb", "megabyte" -> "MB"
-            "kb", "kilobyte" -> "KB"
-            "jam", "hour", "hours" -> "jam"
-            "menit", "minute", "minutes" -> "menit"
-            "detik", "second", "seconds" -> "detik"
+            "km", "kilometer", "กิโลเมตร" -> "km"
+            "m", "meter", "เมตร" -> "m"
+            "cm", "centimeter", "sentimeter", "เซนติเมตร" -> "cm"
+            "mm", "milimeter", "มิลลิเมตร" -> "mm"
+            "mil", "mile", "miles", "ไมล์" -> "ไมล์"
+            "inci", "inch", "นิ้ว" -> "นิ้ว"
+            "kaki", "ft", "feet", "ฟุต" -> "ฟุต"
+            "kg", "kilogram", "kilo", "กิโลกรัม" -> "kg"
+            "g", "gr", "gram", "กรัม" -> "g"
+            "mg", "มิลลิกรัม" -> "mg"
+            "ons", "oz", "ounce", "ounces", "ออนซ์" -> "ออนซ์"
+            "lb", "lbs", "pon", "ปอนด์" -> "ปอนด์"
+            "c", "celcius", "celsius", "องศาเซลเซียส", "เซลเซียส", "derajat celcius", "derajat celsius" -> "°C"
+            "f", "fahrenheit", "ฟาเรนไฮต์", "องศาฟาเรนไฮต์", "derajat fahrenheit" -> "°F"
+            "k", "kelvin", "เคลวิน" -> "K"
+            "tb", "terabyte", "เทระไบต์" -> "TB"
+            "gb", "gigabyte", "กิกะไบต์" -> "GB"
+            "mb", "megabyte", "เมกะไบต์" -> "MB"
+            "kb", "kilobyte", "กิโลไบต์" -> "KB"
+            "jam", "hour", "hours", "ชั่วโมง", "ชม", "ชม." -> "ชั่วโมง"
+            "menit", "minute", "minutes", "นาที" -> "นาที"
+            "detik", "second", "seconds", "วินาที", "วิ" -> "วินาที"
             else -> raw
         }
     }
 
     private fun tryArithmetic(s: String): String? {
         var expr = s
-            .replace(Regex("^(?:hitung(?:kan)?|berapa(?:\\s+hasil)?|hasil(?:\\s+dari)?|calculate|compute)\\s+"), "")
+            .replace(
+                Regex("^(?:(?:hitung(?:kan)?|berapa(?:\\s+hasil)?|hasil(?:\\s+dari)?|calculate|compute)\\s+|(?:คำนวณ(?:ให้หน่อย)?|คิดเลข|คิด|ผลลัพธ์)\\s*)"),
+                ""
+            )
             .trim()
         if (expr.isEmpty()) return null
 
-        // Replace Indonesian magnitude words attached to numbers ("250 ribu" -> "250000")
-        expr = Regex("(\\d+(?:[.,]\\d+)?)\\s*(miliar|milyar|juta|jt|ribu|rb)\\b").replace(expr) { m ->
+        // Replace Indonesian/Thai magnitude words attached to numbers ("250 ribu" / "250 พัน" -> "250000")
+        expr = Regex("(\\d+(?:[.,]\\d+)?)\\s*(miliar|milyar|juta|jt|ribu|rb|ล้าน|แสน|หมื่น|พัน)").replace(expr) { m ->
             val v = parseNumber(m.groupValues[1], m.groupValues[2]) ?: return@replace m.value
             if (abs(v - v.roundToLong()) < 1e-9) v.roundToLong().toString() else v.toString()
         }
 
-        // Normalize Indonesian/English operator words to symbols
+        // Normalize Indonesian/Thai/English operator words to symbols
         expr = expr
-            .replace(Regex("\\b(?:ditambah|tambah|plus)\\b"), "+")
-            .replace(Regex("\\b(?:dikurangi|dikurang|kurang|minus)\\b"), "-")
-            .replace(Regex("\\b(?:dikali|kali|times)\\b"), "*")
-            .replace(Regex("\\b(?:dibagi|bagi|divided by)\\b"), "/")
-            .replace(Regex("\\b(?:pangkat)\\b"), "^")
+            .replace(Regex("(?:\\b(?:ditambah|tambah|plus)\\b|บวก|รวมกับ|เพิ่ม)"), "+")
+            .replace(Regex("(?:\\b(?:dikurangi|dikurang|kurang|minus)\\b|ลบด้วย|ลบออก|หักออก|หัก|ลบ)"), "-")
+            .replace(Regex("(?:\\b(?:dikali|kali|times)\\b|คูณด้วย|คูณกับ|คูณ)"), "*")
+            .replace(Regex("(?:\\b(?:dibagi|bagi|divided by)\\b|หารด้วย|หาร)"), "/")
+            .replace(Regex("(?:\\b(?:pangkat)\\b|ยกกำลัง)"), "^")
             .replace('×', '*')
             .replace('÷', '/')
             .replace(Regex("(\\d)\\s*[xX]\\s*(\\d)"), "$1*$2")
-            // Strip thousand-separator dots like 150.000 -> 150000
-            .replace(Regex("(?<=\\d)\\.(?=\\d{3}(?:\\D|$))"), "")
-            .replace(',', '.')
+            // Normalize numeric literals (supports both 1.500,5 and 1,500.5 formats)
+            .replace(Regex("\\d[\\d.,]*\\d|\\d")) { normalizeNumberString(it.value) }
             .trim()
 
         // Must contain at least one binary arithmetic operator and ONLY valid math tokens
@@ -175,15 +189,39 @@ object QuickUtilityEngine {
         return "$prettyExpr = ${formatNumber(result)}"
     }
 
+    private fun normalizeNumberString(rawNum: String): String {
+        val s = rawNum.trim()
+        val lastDot = s.lastIndexOf('.')
+        val lastComma = s.lastIndexOf(',')
+        return when {
+            lastDot >= 0 && lastComma >= 0 -> {
+                if (lastComma > lastDot) s.replace(".", "").replace(',', '.')
+                else s.replace(",", "")
+            }
+            lastDot >= 0 -> {
+                val after = s.substringAfterLast('.')
+                val before = s.substringBeforeLast('.')
+                if (after.length == 3 && before.isNotEmpty() && before.all { it.isDigit() } && s.count { it == '.' } >= 1 && (s.count { it == '.' } > 1 || before.length in 1..3) && Regex("^\\d{1,3}(\\.\\d{3})+$").matches(s)) {
+                    s.replace(".", "")
+                } else s
+            }
+            lastComma >= 0 -> {
+                if (Regex("^\\d{1,3}(,\\d{3})+$").matches(s)) s.replace(",", "")
+                else s.replace(',', '.')
+            }
+            else -> s
+        }
+    }
+
     private fun parseNumber(rawNum: String, unit: String): Double? {
-        val cleaned = rawNum
-            .replace(Regex("(?<=\\d)\\.(?=\\d{3}(?:\\D|$))"), "")
-            .replace(',', '.')
+        val cleaned = normalizeNumberString(rawNum)
         val base = cleaned.toDoubleOrNull() ?: return null
         val mul = when (unit.lowercase(Locale.ROOT)) {
-            "ribu", "rb" -> 1_000.0
-            "juta", "jt" -> 1_000_000.0
+            "ribu", "rb", "พัน" -> 1_000.0
+            "juta", "jt", "ล้าน" -> 1_000_000.0
             "miliar", "milyar" -> 1_000_000_000.0
+            "หมื่น" -> 10_000.0
+            "แสน" -> 100_000.0
             else -> 1.0
         }
         return base * mul

@@ -304,11 +304,11 @@ class GeminiWebRtcTransport(
                             startScreenVideoPushLoop()
                         }
                         PeerConnection.PeerConnectionState.FAILED -> {
-                            if (hasConnectedOnce && !closed) callbacks.onDisconnected("Koneksi WebRTC terputus", true)
+                            if (hasConnectedOnce && !closed) callbacks.onDisconnected("การเชื่อมต่อ WebRTC หลุด", true)
                         }
                         PeerConnection.PeerConnectionState.DISCONNECTED,
                         PeerConnection.PeerConnectionState.CLOSED -> {
-                            if (hasConnectedOnce && !closed) callbacks.onDisconnected("Sesi WebRTC ditutup", false)
+                            if (hasConnectedOnce && !closed) callbacks.onDisconnected("ปิดเซสชัน WebRTC แล้ว", false)
                         }
                         else -> Unit
                     }

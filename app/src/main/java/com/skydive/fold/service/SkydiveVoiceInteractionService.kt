@@ -41,7 +41,7 @@ fun triggerSkydiveSummon(initialCommand: String? = null, handsFreeWakeWord: Bool
         if (cleanCmd.isNotBlank()) {
             live.sendUserText(cleanCmd)
         } else if (!handsFreeWakeWord) {
-            live.stopSession("Sesi Live dimatikan")
+            live.stopSession("ปิดเซสชัน Live แล้ว")
         }
         return
     }

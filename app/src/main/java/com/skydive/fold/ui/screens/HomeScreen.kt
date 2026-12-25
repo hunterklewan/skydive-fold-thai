@@ -89,7 +89,7 @@ fun HomeScreen(
         } else {
             append("Gemini Live WS")
         }
-        if (projectionActive) append(" · Layar")
+        if (projectionActive) append(" · หน้าจอ")
     }
 
     Column(
@@ -112,7 +112,7 @@ fun HomeScreen(
                 )
                 Text(
                     text = buildString {
-                        append("Pure Gemini Live · 2-Jari Multi-Touch")
+                        append("Pure Gemini Live · มัลติทัช 2 นิ้ว")
                         if (shizukuStatus == ShizukuStatus.READY) append(" · Shizuku")
                     },
                     style = MaterialTheme.typography.bodyMedium,
@@ -128,9 +128,9 @@ fun HomeScreen(
         SkyStorybookPortraitCard(
             mood = homeMood,
             statusTitle = when {
-                liveState.isActive && liveState.aiTranscript.isNotBlank() && liveState.aiTranscript != "Siap" -> liveState.aiTranscript
-                liveState.isActive -> "Live aktif — bicara langsung atau ketuk Orb untuk menyela"
-                !config.hasGeminiLiveReady -> "Isi Gemini API Key di Setelan untuk mulai ngobrol Live"
+                liveState.isActive && liveState.aiTranscript.isNotBlank() && liveState.aiTranscript != "พร้อม" -> liveState.aiTranscript
+                liveState.isActive -> "Live กำลังทำงาน — พูดได้เลย หรือแตะ Orb เพื่อแทรก"
+                !config.hasGeminiLiveReady -> "ใส่ Gemini API Key ในตั้งค่าเพื่อเริ่มคุย Live"
                 else -> homeMood.greetingBubble
             },
             brainLabel = brainBadge
@@ -216,15 +216,15 @@ private fun HeroControlCard(
                 Column {
                     Text(
                         text = when {
-                            liveActive -> "Skydive Live Aktif"
-                            orbVisible -> "Skydive Orb Siap"
-                            else -> "Siap Mengudara"
+                            liveActive -> "Skydive Live กำลังทำงาน"
+                            orbVisible -> "Skydive Orb พร้อมแล้ว"
+                            else -> "พร้อมออกตัว"
                         },
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "1 ketuk Orb langsung nyalakan Live di aplikasi mana saja",
+                        text = "แตะ Orb 1 ครั้ง เปิด Live ได้ในทุกแอป",
                         style = MaterialTheme.typography.labelSmall,
                         color = ext.textSecondary
                     )
@@ -246,10 +246,10 @@ private fun HeroControlCard(
                 .background(ext.surfaceElevated)
                 .padding(4.dp)
         ) {
-            ModeSegmentButton("Action", "Kontrol langsung", SkydiveIcons.TouchApp, mode == AgentMode.ACTION, Modifier.weight(1f)) {
+            ModeSegmentButton("Action", "ควบคุมโดยตรง", SkydiveIcons.TouchApp, mode == AgentMode.ACTION, Modifier.weight(1f)) {
                 onModeChange(AgentMode.ACTION)
             }
-            ModeSegmentButton("Guidance", "Sorotan panduan", SkydiveIcons.Visibility, mode == AgentMode.GUIDANCE, Modifier.weight(1f)) {
+            ModeSegmentButton("Guidance", "ไฮไลต์แนะนำ", SkydiveIcons.Visibility, mode == AgentMode.GUIDANCE, Modifier.weight(1f)) {
                 onModeChange(AgentMode.GUIDANCE)
             }
         }
@@ -270,7 +270,7 @@ private fun HeroControlCard(
                 Icon(if (liveActive) SkydiveIcons.Stop else SkydiveIcons.Mic, contentDescription = null, modifier = Modifier.size(19.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (liveActive) "Hentikan Skydive Live" else "Mulai Skydive Live",
+                    text = if (liveActive) "หยุด Skydive Live" else "เริ่ม Skydive Live",
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 )
@@ -294,9 +294,9 @@ private fun HeroControlCard(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = when {
-                    orbVisible -> "Sembunyikan Skydive Orb"
-                    readyToLaunch -> "Tampilkan Skydive Orb"
-                    else -> "Aktifkan Aksesibilitas Dulu"
+                    orbVisible -> "ซ่อน Skydive Orb"
+                    readyToLaunch -> "แสดง Skydive Orb"
+                    else -> "เปิดใช้การช่วยการเข้าถึงก่อน"
                 },
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.5.sp
@@ -315,7 +315,7 @@ private fun HeroControlCard(
                 Icon(SkydiveIcons.Security, contentDescription = null, tint = SkydiveColors.Amber, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (hardwareShortcutActive) "Mode m-Banking (Pintasan Fisik Siap)" else "Mode m-Banking (Jeda 1-Ketuk)",
+                    text = if (hardwareShortcutActive) "โหมด m-Banking (ตั้งปุ่มลัดแล้ว)" else "โหมด m-Banking (หน่วง 1 แตะ)",
                     fontWeight = FontWeight.Medium,
                     fontSize = 13.5.sp,
                     maxLines = 1
@@ -336,13 +336,13 @@ private fun HeroControlCard(
                     .padding(horizontal = 12.dp, vertical = 10.dp)
             ) {
                 Text(
-                    text = "Tempel Gemini API Key di Setelan untuk mengaktifkan Skydive Live.",
+                    text = "วาง Gemini API Key ในตั้งค่าเพื่อเปิดใช้ Skydive Live.",
                     color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 12.sp,
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Atur", color = SkydiveColors.Amber, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp)
+                Text("ตั้งค่า", color = SkydiveColors.Amber, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp)
             }
         }
     }
@@ -384,27 +384,27 @@ private fun ReadinessChecklistCard(
     onRequestNotifPermission: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionLabel("Kesiapan Perangkat")
+        SectionLabel("ความพร้อมของอุปกรณ์")
         MinimalCard {
             PermissionRow(
                 icon = SkydiveIcons.AccessibilityNew,
-                title = "Layanan Aksesibilitas",
-                subtitle = "Kontrol 1-jari & 2-jari multi-touch + Floating Orb",
+                title = "บริการการช่วยการเข้าถึง",
+                subtitle = "ควบคุม 1 นิ้ว & มัลติทัช 2 นิ้ว + Floating Orb",
                 granted = permissions.accessibilityGranted,
                 onClick = onOpenAccessibilitySettings
             )
             PermissionRow(
                 icon = SkydiveIcons.Mic,
-                title = "Akses Mikrofon",
-                subtitle = "Suara 2-arah Gemini Live langsung dari Orb di aplikasi apa saja",
+                title = "สิทธิ์ไมโครโฟน",
+                subtitle = "เสียงสองทาง Gemini Live จาก Orb ได้ในทุกแอป",
                 granted = permissions.micGranted,
                 onClick = onRequestMicPermission
             )
             if (!permissions.notificationsGranted) {
                 PermissionRow(
                     icon = SkydiveIcons.Info,
-                    title = "Izin Notifikasi",
-                    subtitle = "Agar layanan Live & Mode m-Banking stabil di Android 16",
+                    title = "สิทธิ์การแจ้งเตือน",
+                    subtitle = "เพื่อให้บริการ Live & โหมด m-Banking เสถียรบน Android 16",
                     granted = false,
                     onClick = onRequestNotifPermission
                 )
@@ -418,14 +418,14 @@ private fun ReadinessChecklistCard(
 private fun QuickExamplesCard(onRunCommand: (String) -> Unit) {
     val ext = LocalSkydiveColors.current
     val samples = listOf(
-        "Naikkan volume",
-        "Nyalakan senter",
-        "Cek penyimpanan",
-        "Hitung 150rb kali 15",
-        "Cari kopi terdekat di Maps"
+        "เพิ่มเสียง",
+        "เปิดไฟฉาย",
+        "ตรวจพื้นที่จัดเก็บ",
+        "คำนวณ 150,000 คูณ 15",
+        "ค้นหาร้านกาแฟใกล้สุดใน Maps"
     )
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionLabel("Coba Cepat (Layer 0 · Rp 0)")
+        SectionLabel("ลองเร็ว ๆ (Layer 0 · Rp 0)")
         MinimalCard {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -53,7 +53,7 @@ class SkydiveTileService : TileService() {
         }
 
         if (app.liveEngine.state.value.isActive) {
-            app.liveEngine.stopSession("Dimatikan dari Panel Cepat")
+            app.liveEngine.stopSession("ถูกปิดจากแผงควบคุมด่วน")
         } else {
             // Collapse Quick Settings shade FIRST so Frame #1 captures the user's app!
             SkydiveAccessibilityService.instance?.dismissNotificationShade()
@@ -78,10 +78,10 @@ class SkydiveTileService : TileService() {
         tile.label = "Skydive Live"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             tile.subtitle = when {
-                !connected -> "Ketuk: Nyalakan Sky"
-                liveState.status == LiveConnectionStatus.CONNECTING -> "Menghubungkan..."
-                liveState.isActive -> "Aktif · Live"
-                else -> "Siap"
+                !connected -> "แตะ: เปิด Sky"
+                liveState.status == LiveConnectionStatus.CONNECTING -> "กำลังเชื่อมต่อ..."
+                liveState.isActive -> "ทำงาน · Live"
+                else -> "พร้อม"
             }
         }
         tile.updateTile()
