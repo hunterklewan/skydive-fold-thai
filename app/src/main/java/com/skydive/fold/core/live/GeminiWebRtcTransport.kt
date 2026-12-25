@@ -1010,8 +1010,7 @@ class GeminiWebRtcTransport(
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
         private val SDP_MEDIA = "application/sdp".toMediaType()
         private val CANDIDATE_WEBRTC_MODELS = listOf(
-            "gemini-live-1",
-            "gemini-live-duplex-1"
+            "gemini-live-1"
         )
 
         @Volatile

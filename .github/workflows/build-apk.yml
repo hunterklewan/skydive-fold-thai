@@ -38,8 +38,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/NongSkyTH-4.2.0-arm64.apk
-          sha256sum dist/NongSkyTH-4.2.0-arm64.apk | awk '{print $1}' > dist/NongSkyTH-4.2.0-arm64.apk.sha256
+          cp app/build/outputs/apk/release/app-release.apk dist/NongSkyTH-4.3.0-arm64.apk
+          sha256sum dist/NongSkyTH-4.3.0-arm64.apk | awk '{print $1}' > dist/NongSkyTH-4.3.0-arm64.apk.sha256
           ls -la dist
           cat dist/*.sha256
 
@@ -54,8 +54,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="nong-sky-th-v4.2.0-${GITHUB_RUN_NUMBER}"
-          gh release create "$tag" dist/NongSkyTH-4.2.0-arm64.apk dist/NongSkyTH-4.2.0-arm64.apk.sha256 \
-            --title "สกายน้อย (Nong Sky) 4.2.0 — Always-on Joyride cursor + multi-step + auto-learn + Shizuku fix" \
-            --notes "Always-on Joyride cursor with exact target accuracy, continuous multi-step commands, automatic long-term learning (facts/skills/playbooks), Shizuku provider/authorization fix, cute mascot animations."
+          tag="nong-sky-th-v4.3.0-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" dist/NongSkyTH-4.3.0-arm64.apk dist/NongSkyTH-4.3.0-arm64.apk.sha256 \
+            --title "สกายน้อย (Nong Sky) 4.3.0 — Gemini 4 Live WS + Flash Lite 3.1 + Thai lock + wake word" \
+            --notes "Gemini 4 Live over Bidi WebSocket (65K TPM free) as primary Live model, Gemini 3.1 Flash Lite added to classic cascade (Flash Lite focused), hard Thai language lock (speechConfig.languageCode th-TH + stricter prompt), wake word phonetic variants/threshold tuning with status UI, plus always-on Joyride cursor, multi-step continuous tasks, auto-learning memory_save and Shizuku authorization fix."
           echo "RELEASE_TAG=$tag" >> "$GITHUB_STEP_SUMMARY"

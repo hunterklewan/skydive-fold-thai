@@ -69,11 +69,11 @@ class SherpaWakeWordEngine(
                     provider = "cpu",
                     modelType = ""
                 ),
-                // Lean beam width (6) & 1 trailing blank for fast, low-battery wake detection with low false triggers
-                maxActivePaths = 6,
+                // More active paths for Thai-accented phrase variants; lower threshold for easier activation
+                maxActivePaths = 8,
                 keywordsFile = "kws/keywords.txt",
-                keywordsScore = 2.05f,
-                keywordsThreshold = 0.21f,
+                keywordsScore = 2.35f,
+                keywordsThreshold = 0.13f,
                 numTrailingBlanks = 1
             )
             val created = KeywordSpotter(context.assets, config)
@@ -211,7 +211,7 @@ class SherpaWakeWordEngine(
                             for (r in recentChunkRms) {
                                 if (r > recentPeakRms) recentPeakRms = r
                             }
-                            if (rms < 0.015f) {
+                            if (rms < 0.008f) {
                                 consecutiveSilentChunks++
                                 // Battery-saving RMS silence gate: after 1.2s of pure silence (12 chunks),
                                 // skip ONNX neural inference until ambient sound returns!
@@ -348,8 +348,8 @@ class SherpaWakeWordEngine(
         private const val TAG = "SkydiveWake"
         private const val SAMPLE_RATE = 16000
         private const val MIC_SOFT_GAIN = 2.2f
-        private const val MIN_SOLO_SKY_PEAK_RMS = 0.024f
-        private const val MIN_PHRASE_PEAK_RMS = 0.014f
+        private const val MIN_SOLO_SKY_PEAK_RMS = 0.014f
+        private const val MIN_PHRASE_PEAK_RMS = 0.008f
 
         internal fun applySoftMicGain(rawSample: Float, gain: Float = MIC_SOFT_GAIN): Float {
             val boosted = rawSample * gain

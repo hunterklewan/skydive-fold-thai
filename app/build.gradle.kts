@@ -14,8 +14,8 @@ android {
         applicationId = "com.skydive.fold.th"
         minSdk = 29
         targetSdk = 36
-        versionCode = 6
-        versionName = "4.2.0-th"
+        versionCode = 7
+        versionName = "4.3.0-th"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

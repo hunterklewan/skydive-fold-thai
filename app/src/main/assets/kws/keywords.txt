@@ -1,11 +1,17 @@
-▁HA LO ▁S K Y :2.20 #0.17 @Halo_Sky
-▁HA LL O ▁S K Y :2.20 #0.17 @Hallo_Sky
-▁HE LO ▁S K Y :2.20 #0.17 @Helo_Sky
-▁HE LL O ▁S K Y :2.20 #0.17 @Hello_Sky
-▁HA LO ▁S K A I :2.15 #0.18 @Halo_Skai
-▁HE LL O ▁S K A I :2.15 #0.18 @Hello_Skai
-▁HE Y ▁S K Y :2.20 #0.17 @Hey_Sky
-▁HA I ▁S K Y :2.20 #0.17 @Hai_Sky
-▁HI ▁S K Y :2.15 #0.18 @Hi_Sky
-▁OKAY ▁S K Y :2.15 #0.18 @Okay_Sky
-▁O K ▁S K Y :2.15 #0.18 @Ok_Sky
+▁HA LO ▁S K Y :2.40 #0.12 @Halo_Sky
+▁HA ▁LO ▁S K Y :2.35 #0.13 @HaloSplit_Sky
+▁A LO ▁S K Y :2.35 #0.13 @Alo_Sky
+▁HA LL O ▁S K Y :2.40 #0.12 @Hallo_Sky
+▁HE LO ▁S K Y :2.40 #0.12 @Helo_Sky
+▁HE ▁LO ▁S K Y :2.35 #0.13 @HeloSplit_Sky
+▁HE LL O ▁S K Y :2.40 #0.12 @Hello_Sky
+▁HA LO ▁S K A I :2.35 #0.13 @Halo_Skai
+▁HA ▁LO ▁S K A I :2.30 #0.14 @HaloSplit_Skai
+▁A LO ▁S K A I :2.30 #0.14 @Alo_Skai
+▁HE LL O ▁S K A I :2.35 #0.13 @Hello_Skai
+▁HE Y ▁S K Y :2.40 #0.12 @Hey_Sky
+▁HA I ▁S K Y :2.40 #0.12 @Hai_Sky
+▁HI ▁S K Y :2.35 #0.13 @Hi_Sky
+▁OKAY ▁S K Y :2.35 #0.13 @Okay_Sky
+▁O K ▁S K Y :2.35 #0.13 @Ok_Sky
+▁HO ▁LO ▁S K Y :2.30 #0.14 @Holo_Sky

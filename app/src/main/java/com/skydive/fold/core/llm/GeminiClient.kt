@@ -65,9 +65,9 @@ class GeminiClient(
             if (sticky != null && !isKnownDead404(sticky)) add(sticky)
             if (requested !in this && !isKnownDead404(requested)) add(requested)
             val defaults = if (deepThinking) {
-                listOf("gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite")
+                listOf("gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite")
             } else {
-                listOf("gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash")
+                listOf("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash")
             }
             defaults.forEach { m ->
                 if (m !in this && !isKnownDead404(m)) add(m)
@@ -99,7 +99,7 @@ class GeminiClient(
                 lastError = IOException("Timeout ($candidateModel)")
             }
         }
-        throw (lastError ?: IOException("Semua model Gemini sedang penuh atau timeout."))
+        throw (lastError ?: IOException("โมเดล Gemini ทุกตัวเต็มหรือหมดเวลารอ กรุณาลองใหม่อีกครั้ง"))
     }
 
     private class RetryableGeminiException(val reason: String, message: String) : IOException(message)

@@ -2,6 +2,7 @@ package com.skydive.fold.ui.screens
 
 import android.content.Intent
 import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -69,6 +70,7 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
     val shizukuStatus by shizukuBridge.status.collectAsState()
     val projectionEngine = SkydiveApp.instance.mediaProjectionEngine
     val projectionActive by projectionEngine.isActive.collectAsState()
+    val wakeRunning by WakeWordForegroundService.isRunning.collectAsState()
     val ext = LocalSkydiveColors.current
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
@@ -91,8 +93,13 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
                 color = MaterialTheme.colorScheme.onBackground
             )
             Text(
-                text = "เอนจินเดียว Google Gemini Live (WebRTC + WebSocket สำรอง)",
+                text = "เอนจินเดียว Google Gemini Live · Gemini 4 Live (WebSocket ฟรี 65K TPM)",
                 style = MaterialTheme.typography.bodyMedium,
+                color = ext.textSecondary
+            )
+            Text(
+                text = "คลาสสิก: Gemini 3.5 Flash Lite → 3.1 Flash Lite สำรอง",
+                style = MaterialTheme.typography.bodySmall,
                 color = ext.textSecondary
             )
         }
@@ -166,8 +173,8 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
 
             Spacer(modifier = Modifier.height(14.dp))
             SettingToggleRow(
-                title = "โหมด WebRTC Native (เชื่อมต่อเดียว)",
-                subtitle = "สตรีมเสียง Opus AEC + วิดีโอหน้าจอผ่าน WebRTC โดยตรง (สลับไป WebSocket อัตโนมัติหาก API key Free Tier ยังไม่รองรับ)",
+                title = "โหมด WebRTC (ตัวเลือกเสริม)",
+                subtitle = "ปิดไว้ = ใช้ Gemini 4 Live ผ่าน WebSocket เป็นหลัก (ฟรี 65K TPM, ล็อกเสียงไทย th-TH) — เปิดเฉพาะถ้าต้องการลอง WebRTC gemini-live-1 ซึ่งโควต้าฟรีแค่ ~20 ครั้ง/วัน",
                 checked = config.enableLiveWebRtc,
                 onCheckedChange = { v -> store.update { it.copy(enableLiveWebRtc = v) } }
             )
@@ -334,15 +341,34 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
             Spacer(modifier = Modifier.height(12.dp))
             SettingToggleRow(
                 title = "Wake Word ออฟไลน์ \"Halo Sky\"",
-                subtitle = "พูด \"Halo Sky\" / \"Hey Sky\" ได้ทุกเมื่อ — ไม่รบกวนเครื่องเล่นวิดีโอ",
+                subtitle = "พูด \"Halo Sky\" / \"อาโล สกาย\" / \"Hey Sky\" ได้ทุกเมื่อ — ไม่รบกวนเครื่องเล่นวิดีโอ",
                 checked = config.enableWakeWord,
                 onCheckedChange = { enabled ->
                     store.update { it.copy(enableWakeWord = enabled) }
-                    if (enabled) WakeWordForegroundService.start(ctx) else WakeWordForegroundService.stop(ctx)
+                    if (enabled) {
+                        val ok = WakeWordForegroundService.start(ctx)
+                        Toast.makeText(
+                            ctx,
+                            if (ok) "เริ่มโหมดรอฟัง \"Halo Sky\" แล้ว (เปิดหน้าจอค้างไว้)" else "เริ่มไม่ได้: ต้องอนุญาตไมโครโฟนก่อน",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        WakeWordForegroundService.stop(ctx)
+                    }
                 }
             )
 
             if (config.enableWakeWord) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = when {
+                        wakeRunning -> "สถานะ: ไมค์ออฟไลน์กำลังฟังอยู่ — พูด \"Halo Sky\" หรือ \"อาโล สกาย\""
+                        else -> "สถานะ: ยังไม่ทำงาน — แตะสวิตช์ปิด/เปิดใหม่ หรืออนุญาตไมโครโฟน แล้วเปิดแอปค้างไว้"
+                    },
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = if (wakeRunning) SkydiveColors.Emerald else SkydiveColors.Amber
+                )
                 Spacer(modifier = Modifier.height(12.dp))
                 SettingToggleRow(
                     title = "ขออัดหน้าจอเมื่อพูด \"Halo Sky\"",

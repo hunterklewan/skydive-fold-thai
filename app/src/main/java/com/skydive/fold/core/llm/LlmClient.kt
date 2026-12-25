@@ -88,6 +88,7 @@ object LlmJsonParser {
             lower.contains("glm-5.4") || lower.contains("glm-5") -> Triple(1.40, 0.26, 4.40)
             lower.contains("gemini-3.8-flash") || lower.contains("gemini-3.6-flash") ->
                 Triple(0.75, 0.075, 3.75)
+            lower.contains("gemini-3.1-flash-lite") -> Triple(0.25, 0.025, 1.50)
             lower.contains("flash-lite") -> Triple(0.30, 0.03, 2.50)
             lower.contains("gemini-4") || lower.contains("pro") -> Triple(4.00, 0.20, 20.00)
             lower.contains("ui-tars") -> Triple(0.10, 0.10, 0.20)

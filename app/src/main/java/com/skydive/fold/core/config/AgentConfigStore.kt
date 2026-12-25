@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 enum class AgentMode(val label: String) {
     ACTION("ลงมือ"),
@@ -29,8 +30,8 @@ data class AgentConfig(
     val customGeminiModel: String = "",
     // Layer 0: Local deterministic fast-path (Rp 0, <0.2s)
     val enableFastPath: Boolean = true,
-    // Single-Engine Gemini Live (WebRTC primary + seamless Bidi WS fallback)
-    val enableLiveWebRtc: Boolean = true,
+    // Fast high-limit default: direct Bidi WebSocket with Gemini 4 Live (WebRTC optional)
+    val enableLiveWebRtc: Boolean = false,
     val geminiLiveVoice: String = "Aoede",
     // UX, 2-Finger Cursor & Safety
     val defaultMode: AgentMode = AgentMode.ACTION,
@@ -148,11 +149,26 @@ class AgentConfigStore(context: Context) {
         }
 
         val rawSpeechLang = prefs.getString("speech_lang", "th-TH")?.trim().orEmpty()
-        val loadedSpeechLang = if (rawSpeechLang.isBlank() || rawSpeechLang.equals("id-ID", ignoreCase = true)) {
+        val normSpeechLang = rawSpeechLang.replace('_', '-').lowercase(Locale.ROOT)
+        val loadedSpeechLang = if (rawSpeechLang.isBlank() ||
+            normSpeechLang == "id" || normSpeechLang == "in" ||
+            normSpeechLang.startsWith("id-") || normSpeechLang.startsWith("in-")
+        ) {
             autoHealed = true
             "th-TH"
         } else {
             rawSpeechLang
+        }
+
+        // One-time migration: Gemini 4 Live over Bidi WS is now the fast, high-free-limit primary path.
+        // Existing installs that had WebRTC on move to Gemini 4 Live automatically; users can still re-enable WebRTC.
+        val gemini4LiveMigrated = prefs.getBoolean("gemini4_live_ws_default_v1", false)
+        val loadedEnableLiveWebRtc = if (!gemini4LiveMigrated) {
+            prefs.edit().putBoolean("gemini4_live_ws_default_v1", true).apply()
+            autoHealed = true
+            false
+        } else {
+            prefs.getBoolean("enable_live_webrtc", false)
         }
 
         val wakeMigrated = prefs.getBoolean("halo_sky_v4_enabled_once", false)
@@ -168,7 +184,7 @@ class AgentConfigStore(context: Context) {
             geminiApiKey = loadedGeminiKey,
             customGeminiModel = loadedCustomModel,
             enableFastPath = prefs.getBoolean("enable_fast_path", true),
-            enableLiveWebRtc = prefs.getBoolean("enable_live_webrtc", true),
+            enableLiveWebRtc = loadedEnableLiveWebRtc,
             geminiLiveVoice = prefs.getString("gemini_live_voice", "Aoede") ?: "Aoede",
             defaultMode = mode,
             confirmSensitiveActions = prefs.getBoolean("confirm_sensitive", true),

@@ -687,16 +687,16 @@ class GeminiLiveEngine(
         }
         val prioritized = discovered.sortedBy { n ->
             when {
-                n.contains("gemini-live-1", true) -> 0
-                n.contains("gemini-4-live", true) -> 1
+                n.contains("gemini-4-live", true) -> 0
+                n.contains("gemini-live-1", true) -> 1
                 n.contains("gemini-3.8-live", true) -> 2
                 n.contains("native-audio", true) -> 3
                 else -> 5
             }
         }
         val defaults = listOf(
-            "gemini-live-1",
             "gemini-4-live",
+            "gemini-live-1",
             "gemini-3.8-live",
             "gemini-2.5-flash-native-audio-preview-12-2025",
             "gemini-2.5-flash-native-audio-preview-09-2025"
@@ -1826,7 +1826,7 @@ class GeminiLiveEngine(
 คุณคือสกายน้อย (Nong Sky) ผู้ช่วย AI Android แบบเรียลไทม์ที่ฉลาด ตอบสนองไว และเป็นกันเอง บน Samsung Galaxy Z Fold 7 (Android 16, One UI 8) เวลาท้องถิ่น: $nowStr.$prefsBlock
 
 หลักการสำคัญ:
-1. ภาษาและไม่พูดพล่าม: ตอบเป็นภาษาไทยสั้น กระชับ (ไม่เกิน 1 ประโยค) เสมอ ห้ามเปลี่ยนเป็นภาษาอื่นเว้นแต่ผู้ใช้ขอ ห้ามเติมคำลงท้าย "ครับ/ค่ะ" ซ้ำ ๆ เกินจำเป็น ห้ามพูดว่า "พร้อมแล้ว ฉันจะคอยดู / คอยตรวจ" และห้ามพูดยืดเยื้อ
+1. ล็อกภาษาไทย 100%: ตอบเป็นภาษาไทยสั้น กระชับ (ไม่เกิน 1 ประโยค) เสมอ แม้ผู้ใช้จะพูดภาษาอังกฤษ ภาษาอื่น หรือข้อความถอดเสียงเพี้ยนก็ตาม ห้ามตอบเป็นภาษาอังกฤษ/อินโดนีเซีย/ภาษาอื่น และห้ามเริ่มหรือผสมประโยคภาษาอื่น ยกเว้นผู้ใช้สั่งชัดเจนว่า "พูดภาษาอังกฤษ" หรือ "พูดภาษาอินโดนีเซีย" เท่านั้น ห้ามเติมคำลงท้าย "ครับ/ค่ะ" ซ้ำ ๆ เกินจำเป็น ห้ามพูดว่า "พร้อมแล้ว ฉันจะคอยดู / คอยตรวจ" และห้ามพูดยืดเยื้อ
 2. ทำงานเงียบและเหมาะกับงาน:
    - สำหรับคำสั่งง่าย ๆ ขั้นเดียว ("เปิด X", "เลื่อนลง", "ย้อนกลับ", "กด X", "ปิดโฆษณา", "เปลี่ยนระดับเสียง", "ปิดวิดีโอ"): เรียก tool ทันที **1 ครั้ง** แล้ว **หยุดสนิท** รอคำสั่งใหม่จากผู้ใช้ (ไม่ต้องรายงานยาวเว้นแต่ล้มเหลวหรือถูกถาม)
    - **งานหลายขั้นตอน / ต่อเนื่อง / ทำซ้ำจนครบ**: หากผู้ใช้สั่งให้ทำทีละอย่าง หลายรอบ ทุกโฟลเดอร์ ทุกไฟล์ ทุกรายการ ทั้งหมด จนครบ จนเจอ ไปเรื่อย ๆ ต่อเนื่อง หรือวนซ้ำ ให้ทำงานเป็นลูกโซ่หลาย tool call ต่อเนื่องกันจนสำเร็จจริง: ลงมือขั้นที่ 1 → ตรวจผล/ดูหน้าจอ → ทำขั้นถัดไป → ทำซ้ำกับโฟลเดอร์/รายการถัดไป → ตรวจว่าครบแล้วจึงหยุด! **ห้ามหยุดหลังทำรายการเดียว** และในโหมดหลายขั้นตอนนี้สามารถเรียก `tap_xy`, `tap_element`, `swipe_screen`, `system_key("back")`, `inspect_screen` ซ้ำกับรายการ/โฟลเดอร์ถัดไปได้จนครบ (ไม่ต้องรอให้ผู้ใช้สั่งซ้ำ)
@@ -1855,6 +1855,8 @@ class GeminiLiveEngine(
                 putJsonObject("generationConfig") {
                     putJsonArray("responseModalities") { add(JsonPrimitive("AUDIO")) }
                     putJsonObject("speechConfig") {
+                        // Force Thai audio accent/output even when the user/transcript mixes languages.
+                        put("languageCode", "th-TH")
                         putJsonObject("voiceConfig") {
                             putJsonObject("prebuiltVoiceConfig") { put("voiceName", voiceName) }
                         }

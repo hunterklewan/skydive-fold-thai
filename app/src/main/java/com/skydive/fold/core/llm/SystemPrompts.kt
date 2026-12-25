@@ -9,7 +9,7 @@ object SystemPrompts {
      */
     fun buildMainSystemPrompt(mode: AgentMode, languageTag: String): String {
         val langHint = if (languageTag.startsWith("th")) {
-            "Respond concisely in natural Thai (1 short sentence, no filler). ตอบเป็นภาษาไทยสั้น กระชับ เท่านั้น (ไม่เกิน 1 ประโยค)"
+            "ALWAYS respond in concise, natural Thai (1 short sentence, no filler) — even if the user writes in English, Indonesian, or another language, unless they explicitly ask you to speak that language. ห้ามตอบเป็นภาษาอื่นหรือผสมประโยคภาษาอื่นเด็ดขาด. ตอบเป็นภาษาไทยสั้น กระชับ เท่านั้น (ไม่เกิน 1 ประโยค)"
         } else {
             "Respond in crisp, direct English (1 short sentence, no filler)."
         }
