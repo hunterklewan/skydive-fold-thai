@@ -52,12 +52,6 @@
             android:multiprocess="false"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
-        <!-- Shizuku privileged UserService (runs in shell UID 2000) -->
-        <service
-            android:name=".core.shizuku.SkydiveShellUserService"
-            android:enabled="true"
-            android:exported="false" />
-
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden"
