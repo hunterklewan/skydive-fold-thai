@@ -106,7 +106,7 @@ fun HomeScreen(
         ) {
             Column {
                 Text(
-                    text = "Skydive Fold",
+                    text = "สกายน้อย",
                     style = MaterialTheme.typography.displaySmall,
                     color = MaterialTheme.colorScheme.onBackground
                 )
@@ -129,7 +129,7 @@ fun HomeScreen(
             mood = homeMood,
             statusTitle = when {
                 liveState.isActive && liveState.aiTranscript.isNotBlank() && liveState.aiTranscript != "พร้อม" -> liveState.aiTranscript
-                liveState.isActive -> "Live กำลังทำงาน — พูดได้เลย หรือแตะ Orb เพื่อแทรก"
+                liveState.isActive -> "สกายน้อย Live กำลังทำงาน — พูดได้เลย หรือแตะ Orb เพื่อแทรก"
                 !config.hasGeminiLiveReady -> "ใส่ Gemini API Key ในตั้งค่าเพื่อเริ่มคุย Live"
                 else -> homeMood.greetingBubble
             },
@@ -216,8 +216,8 @@ private fun HeroControlCard(
                 Column {
                     Text(
                         text = when {
-                            liveActive -> "Skydive Live กำลังทำงาน"
-                            orbVisible -> "Skydive Orb พร้อมแล้ว"
+                            liveActive -> "สกายน้อย Live กำลังทำงาน"
+                            orbVisible -> "ออร์บสกายน้อย พร้อมแล้ว"
                             else -> "พร้อมออกตัว"
                         },
                         style = MaterialTheme.typography.titleMedium,
@@ -270,7 +270,7 @@ private fun HeroControlCard(
                 Icon(if (liveActive) SkydiveIcons.Stop else SkydiveIcons.Mic, contentDescription = null, modifier = Modifier.size(19.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (liveActive) "หยุด Skydive Live" else "เริ่ม Skydive Live",
+                    text = if (liveActive) "หยุด สกายน้อย Live" else "เริ่ม สกายน้อย Live",
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 )
@@ -294,8 +294,8 @@ private fun HeroControlCard(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = when {
-                    orbVisible -> "ซ่อน Skydive Orb"
-                    readyToLaunch -> "แสดง Skydive Orb"
+                    orbVisible -> "ซ่อน ออร์บสกายน้อย"
+                    readyToLaunch -> "แสดง ออร์บสกายน้อย"
                     else -> "เปิดใช้การช่วยการเข้าถึงก่อน"
                 },
                 fontWeight = FontWeight.SemiBold,
@@ -336,7 +336,7 @@ private fun HeroControlCard(
                     .padding(horizontal = 12.dp, vertical = 10.dp)
             ) {
                 Text(
-                    text = "วาง Gemini API Key ในตั้งค่าเพื่อเปิดใช้ Skydive Live.",
+                    text = "วาง Gemini API Key ในตั้งค่าเพื่อเปิดใช้ สกายน้อย Live.",
                     color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 12.sp,
                     modifier = Modifier.weight(1f)

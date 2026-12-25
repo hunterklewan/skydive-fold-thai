@@ -336,7 +336,7 @@ class WakeWordForegroundService : Service() {
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
             val ch = NotificationChannel(
                 CHANNEL_ID,
-                "Skydive Wake Word (Hey Sky ออฟไลน์)",
+                "สกายน้อย Wake Word (Hey Sky ออฟไลน์)",
                 NotificationManager.IMPORTANCE_MIN
             ).apply {
                 setShowBadge(false)

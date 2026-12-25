@@ -220,7 +220,7 @@ class AgentOrchestrator(
                 it.copy(
                     phase = AgentPhase.ERROR,
                     statusHeadline = "บริการการเข้าถึงยังไม่เปิดใช้งาน",
-                    detailMessage = "กรุณาเปิดใช้งานบริการการเข้าถึงของ Skydive Fold ก่อน"
+                    detailMessage = "กรุณาเปิดใช้งานบริการการเข้าถึงของสกายน้อยก่อน"
                 )
             }
             return

@@ -86,7 +86,7 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
     ) {
         Column {
             Text(
-                text = "ตั้งค่า Skydive",
+                text = "ตั้งค่าสกายน้อย",
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -173,7 +173,7 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
             )
 
             Spacer(modifier = Modifier.height(12.dp))
-            Text("เสียงผู้ช่วย Sky", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+            Text("เสียงผู้ช่วยสกายน้อย", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
             Spacer(modifier = Modifier.height(6.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),

@@ -75,10 +75,10 @@ class SkydiveTileService : TileService() {
             liveState.isActive -> Tile.STATE_ACTIVE
             else -> Tile.STATE_INACTIVE
         }
-        tile.label = "Skydive Live"
+        tile.label = "สกายน้อย"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             tile.subtitle = when {
-                !connected -> "แตะ: เปิด Sky"
+                !connected -> "แตะ: เปิดสกายน้อย"
                 liveState.status == LiveConnectionStatus.CONNECTING -> "กำลังเชื่อมต่อ..."
                 liveState.isActive -> "ทำงาน · Live"
                 else -> "พร้อม"

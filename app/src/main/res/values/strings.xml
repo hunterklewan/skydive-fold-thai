@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Skydive Fold</string>
-    <string name="accessibility_service_label">เอเจนต์ Skydive Fold</string>
-    <string name="accessibility_service_description">อ่านโครงสร้างหน้าจอและดำเนินการแตะ/นำทางอัตโนมัติเมื่อ Skydive Fold ร้องขอ กดปุ่มลดเสียงลงได้ทุกเมื่อเพื่อหยุดทันที</string>
+    <string name="app_name">สกายน้อย</string>
+    <string name="accessibility_service_label">ผู้ช่วยสกายน้อย</string>
+    <string name="accessibility_service_description">อ่านโครงสร้างหน้าจอและดำเนินการแตะ/นำทางอัตโนมัติเมื่อ สกายน้อย ร้องขอ กดปุ่มลดเสียงลงได้ทุกเมื่อเพื่อหยุดทันที</string>
 </resources>

@@ -1,4 +1,4 @@
-name: Build Skydive Fold TH APK
+name: Build Nong Sky TH APK
 
 on:
   workflow_dispatch:
@@ -38,14 +38,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/SkydiveFoldTH-4.0.0-arm64.apk
-          sha256sum dist/SkydiveFoldTH-4.0.0-arm64.apk | awk '{print $1}' > dist/SkydiveFoldTH-4.0.0-arm64.apk.sha256
+          cp app/build/outputs/apk/release/app-release.apk dist/NongSkyTH-4.1.0-arm64.apk
+          sha256sum dist/NongSkyTH-4.1.0-arm64.apk | awk '{print $1}' > dist/NongSkyTH-4.1.0-arm64.apk.sha256
           ls -la dist
           cat dist/*.sha256
 
       - uses: actions/upload-artifact@v4
         with:
-          name: SkydiveFoldTH-apk
+          name: NongSkyTH-apk
           path: dist/*
 
       - name: Publish GitHub release
@@ -54,8 +54,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="skydive-fold-th-v4.0.0-${GITHUB_RUN_NUMBER}"
-          gh release create "$tag" dist/SkydiveFoldTH-4.0.0-arm64.apk dist/SkydiveFoldTH-4.0.0-arm64.apk.sha256 \
-            --title "Skydive Fold TH 4.0.0 (Thai UI + Joyride cursor)" \
-            --notes "Thai-localized fork with Thai voice commands + Joyride cursor pointer system. Signed with debug key (install alongside original)."
+          tag="nong-sky-th-v4.1.0-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" dist/NongSkyTH-4.1.0-arm64.apk dist/NongSkyTH-4.1.0-arm64.apk.sha256 \
+            --title "สกายน้อย (Nong Sky) 4.1.0 — Thai UI + Joyride cursor" \
+            --notes "สกายน้อย (Nong Sky) — Thai-localized fork with cute mascot animations, Thai voice commands + Joyride cursor system. Signed with debug key (install alongside original)."
           echo "RELEASE_TAG=$tag" >> "$GITHUB_STEP_SUMMARY"

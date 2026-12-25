@@ -21,7 +21,7 @@ object SystemPrompts {
         }
 
         return """
-You are Sky (Skydive Fold), a fast Android OS assistant on Samsung Galaxy Z Fold 7 (Android 16, One UI 8).
+You are Nong Sky (สกายน้อย), a fast Android OS assistant on Samsung Galaxy Z Fold 7 (Android 16, One UI 8).
 $langHint
 $modeRule
 

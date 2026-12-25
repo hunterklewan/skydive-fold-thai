@@ -1006,10 +1006,10 @@ class SkydiveAccessibilityService :
             if (nm.getNotificationChannel(BANKING_CHANNEL_ID) == null) {
                 val ch = NotificationChannel(
                     BANKING_CHANNEL_ID,
-                    "โหมด m-Banking (พัก Skydive)",
+                    "โหมด m-Banking (พักสกายน้อย)",
                     NotificationManager.IMPORTANCE_DEFAULT
                 ).apply {
-                    description = "ทางลัดแตะครั้งเดียวเพื่อเปิด Skydive กลับมาหลังทำธุรกรรม m-Banking เสร็จ"
+                    description = "ทางลัดแตะครั้งเดียวเพื่อเปิดสกายน้อยกลับมาหลังทำธุรกรรม m-Banking เสร็จ"
                     setSound(null, null)
                     enableVibration(false)
                 }
@@ -1031,24 +1031,24 @@ class SkydiveAccessibilityService :
             val shortText = if (hasHwShortcut) {
                 "ทำธุรกรรมเสร็จแล้ว? กดปุ่มลัดกายภาพ (Power + เพิ่มเสียง) หรือแตะที่นี่"
             } else {
-                "ทำธุรกรรมเสร็จแล้ว? แตะที่นี่เพื่อเปิด Skydive กลับคืนทันที"
+                "ทำธุรกรรมเสร็จแล้ว? แตะที่นี่เพื่อเปิดสกายน้อยกลับคืนทันที"
             }
             val bigText = if (hasHwShortcut) {
                 "ปิดการช่วยการเข้าถึงและ Orb อย่างปลอดภัยสำหรับ m-Banking " +
                     "หลังทำธุรกรรมเสร็จ เพียงกดปุ่มลัดกายภาพของ Samsung (Power + เพิ่มเสียง) " +
-                    "เพื่อเปิด Skydive ภายใน 0.5 วินาที — หรือแตะการแจ้งเตือนนี้"
+                    "เพื่อเปิดสกายน้อยภายใน 0.5 วินาที — หรือแตะการแจ้งเตือนนี้"
             } else {
                 "ปิดการช่วยการเข้าถึง Orb และ Wake Word อย่างสมบูรณ์เพื่อให้ m-Banking ทำงานราบรื่น " +
-                    "แตะ 'เปิด Skydive' หลังเสร็จสิ้น เคล็ดลับ: เปิดใช้ 'ทางลัด Skydive Fold' (Power + เพิ่มเสียง) " +
+                    "แตะ 'เปิดสกายน้อย' หลังเสร็จสิ้น เคล็ดลับ: เปิดใช้ 'ทางลัดสกายน้อย' (Power + เพิ่มเสียง) " +
                     "เพียง 1 ครั้ง เพื่อเปิด/ปิดได้ทันทีในอนาคตโดยไม่ต้องเปิดเมนูการตั้งค่า!"
             }
             val notif = Notification.Builder(this, BANKING_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_sky_status)
-                .setContentTitle("โหมด m-Banking ทำงาน (พัก Skydive)")
+                .setContentTitle("โหมด m-Banking ทำงาน (พักสกายน้อย)")
                 .setContentText(shortText)
                 .setStyle(Notification.BigTextStyle().bigText(bigText))
                 .setContentIntent(a11yPending)
-                .addAction(Notification.Action.Builder(null, "เปิด Skydive", a11yPending).build())
+                .addAction(Notification.Action.Builder(null, "เปิดสกายน้อย", a11yPending).build())
                 .addAction(Notification.Action.Builder(null, "เปิดแอป", appPending).build())
                 .setAutoCancel(false)
                 .build()

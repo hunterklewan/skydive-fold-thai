@@ -248,7 +248,7 @@ class DeviceControlManager(
             DeviceControlKind.GET_NETWORK_STATUS -> getNetworkStatus()
             DeviceControlKind.HIDE_ORB -> {
                 hideOrb()
-                "ซ่อนออร์บ Skydive แล้ว"
+                "ซ่อนออร์บสกายน้อยแล้ว"
             }
             DeviceControlKind.MOVE_ORB -> moveOrb(action.valueStr.orEmpty())
             DeviceControlKind.BANKING_MODE -> {

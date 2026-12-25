@@ -316,14 +316,14 @@ class GeminiLiveEngine(
         if (bridge == null) {
             _state.value = LiveSessionState(
                 status = LiveConnectionStatus.ERROR,
-                errorMessage = "กรุณาเปิดใช้บริการการช่วยการเข้าถึงของ Skydive Fold ก่อน"
+                errorMessage = "กรุณาเปิดใช้บริการการช่วยการเข้าถึงของสกายน้อยก่อน"
             )
             return
         }
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             _state.value = LiveSessionState(
                 status = LiveConnectionStatus.ERROR,
-                errorMessage = "ยังไม่ได้อนุญาตไมโครโฟน เปิดแอป Skydive เพื่ออนุญาต"
+                errorMessage = "ยังไม่ได้อนุญาตไมโครโฟน เปิดแอปสกายน้อยเพื่ออนุญาต"
             )
             return
         }
@@ -370,14 +370,14 @@ class GeminiLiveEngine(
         if (apiKey.isBlank()) {
             _state.value = LiveSessionState(
                 status = LiveConnectionStatus.ERROR,
-                errorMessage = "กรุณากรอก Gemini API Key ในตั้งค่าเพื่อเปิดใช้ Skydive Live"
+                errorMessage = "กรุณากรอก Gemini API Key ในตั้งค่าเพื่อเปิดใช้สกายน้อย Live"
             )
             return
         }
         if (bridge == null) {
             _state.value = LiveSessionState(
                 status = LiveConnectionStatus.ERROR,
-                errorMessage = "กรุณาเปิดใช้บริการการช่วยการเข้าถึงของ Skydive Fold ก่อน"
+                errorMessage = "กรุณาเปิดใช้บริการการช่วยการเข้าถึงของสกายน้อยก่อน"
             )
             return
         }
@@ -437,7 +437,7 @@ class GeminiLiveEngine(
 
         _state.value = LiveSessionState(
             status = LiveConnectionStatus.CONNECTING,
-            toolStatus = "กำลังเชื่อมต่อ Skydive Live..."
+            toolStatus = "กำลังเชื่อมต่อสกายน้อย Live..."
         )
         onSyncOrchestratorPhase?.invoke(AgentPhase.THINKING, "กำลังเชื่อมต่อ Live...", "")
 
@@ -1792,7 +1792,7 @@ class GeminiLiveEngine(
         }.orEmpty()
 
         return """
-คุณคือ Sky (Skydive Fold) ผู้ช่วย AI Android แบบเรียลไทม์ที่ฉลาด ตอบสนองไว และเป็นกันเอง บน Samsung Galaxy Z Fold 7 (Android 16, One UI 8) เวลาท้องถิ่น: $nowStr.$prefsBlock
+คุณคือสกายน้อย (Nong Sky) ผู้ช่วย AI Android แบบเรียลไทม์ที่ฉลาด ตอบสนองไว และเป็นกันเอง บน Samsung Galaxy Z Fold 7 (Android 16, One UI 8) เวลาท้องถิ่น: $nowStr.$prefsBlock
 
 หลักการสำคัญ:
 1. ภาษาและไม่พูดพล่าม: ตอบเป็นภาษาไทยสั้น กระชับ (ไม่เกิน 1 ประโยค) เสมอ ห้ามเปลี่ยนเป็นภาษาอื่นเว้นแต่ผู้ใช้ขอ ห้ามเติมคำลงท้าย "ครับ/ค่ะ" ซ้ำ ๆ เกินจำเป็น ห้ามพูดว่า "พร้อมแล้ว ฉันจะคอยดู / คอยตรวจ" และห้ามพูดยืดเยื้อ
@@ -2066,7 +2066,7 @@ class GeminiLiveEngine(
         add(
             decl(
                 "end_live_session",
-                "Stop listening and close Skydive Live when user says stop, หยุด, เงียบ, พอแล้ว, or ปิด.",
+                "Stop listening and close Nong Sky Live when user says stop, หยุด, เงียบ, พอแล้ว, or ปิด.",
                 mapOf(
                     "reason" to ("STRING" to "Short reason"),
                     "snooze_minutes" to ("INTEGER" to "Optional snooze minutes 1..180")

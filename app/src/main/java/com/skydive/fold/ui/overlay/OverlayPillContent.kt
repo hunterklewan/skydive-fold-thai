@@ -367,9 +367,9 @@ fun OverlayCaptionAndDrawerHud(
                         val sub = when {
                             liveConfirm != null -> if (liveConfirm.isAutoCountdown) "ยืนยันด่วน" else "ยืนยันความปลอดภัย"
                             uiState.phase == AgentPhase.SECURE_HANDOFF -> "หน้าจอปลอดภัย"
-                            isLiveError || uiState.phase == AgentPhase.ERROR -> "Sky · Info"
-                            isLiveActive && liveState.transport.badge.isNotBlank() -> "Sky · Live ${liveState.transport.badge}"
-                            else -> "Sky · ${pillMood.badgeText}"
+                            isLiveError || uiState.phase == AgentPhase.ERROR -> "สกายน้อย · ข้อมูล"
+                            isLiveActive && liveState.transport.badge.isNotBlank() -> "สกายน้อย · Live ${liveState.transport.badge}"
+                            else -> "สกายน้อย · ${pillMood.badgeText}"
                         }
                         Text(
                             text = sub,

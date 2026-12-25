@@ -43,9 +43,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -63,6 +66,7 @@ import com.skydive.fold.ui.theme.SkydiveColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -109,9 +113,125 @@ enum class SkyMood(
     }
 }
 
+private data class MascotSparkleSpec(
+    val dxDp: Float,
+    val dyDp: Float,
+    val radiusDp: Float,
+    val phaseOffset: Float,
+    val color: Color
+)
+
+private val OrbSparkles = listOf(
+    MascotSparkleSpec(-17f, -17f, 3.0f, 0.0f, Color(0xFFFFF59D)),
+    MascotSparkleSpec(17f, -19f, 2.4f, 1.4f, Color(0xFF7DD3FC)),
+    MascotSparkleSpec(19f, 5f, 2.5f, 2.7f, Color(0xFFF9A8D4)),
+    MascotSparkleSpec(-18f, 12f, 2.2f, 3.8f, Color(0xFFA7F3D0)),
+    MascotSparkleSpec(4f, 20f, 2.1f, 5.0f, Color(0xFFFFF59D))
+)
+
+private val CardSparkles = listOf(
+    MascotSparkleSpec(-48f, -48f, 6.2f, 0.0f, Color(0xFFFFF59D)),
+    MascotSparkleSpec(44f, -54f, 4.8f, 1.1f, Color(0xFF7DD3FC)),
+    MascotSparkleSpec(58f, 2f, 5.2f, 2.3f, Color(0xFFF9A8D4)),
+    MascotSparkleSpec(-58f, 22f, 4.2f, 3.1f, Color(0xFFA7F3D0)),
+    MascotSparkleSpec(20f, 50f, 4.6f, 4.2f, Color(0xFFFFF59D)),
+    MascotSparkleSpec(-24f, 52f, 3.6f, 5.1f, Color(0xFF93C5FD)),
+    MascotSparkleSpec(2f, -68f, 3.4f, 1.7f, Color(0xFFFFFFFF))
+)
+
+/** Four-point twinkle star drawn straight into the Canvas (no extra composables). */
+private fun DrawScope.drawCuteSparkle(
+    center: Offset,
+    radiusPx: Float,
+    color: Color,
+    alpha: Float,
+    rotationDeg: Float
+) {
+    if (alpha <= 0.01f || radiusPx <= 0.2f) return
+    val path = Path()
+    val inner = radiusPx * 0.28f
+    rotate(degrees = rotationDeg, pivot = center) {
+        for (i in 0 until 8) {
+            val r = if (i % 2 == 0) radiusPx else inner
+            val angle = i * (PI.toFloat() / 4f) - (PI.toFloat() / 2f)
+            val x = center.x + cos(angle) * r
+            val y = center.y + sin(angle) * r
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        path.close()
+        drawPath(path = path, color = color.copy(alpha = alpha.coerceIn(0f, 1f)))
+    }
+}
+
+/** Twinkling sparkle halo orbiting the mascot. */
+private fun DrawScope.drawSparkleCluster(
+    cx: Float,
+    cy: Float,
+    phase: Float,
+    energy: Float,
+    specs: List<MascotSparkleSpec>,
+    orbitDeg: Float = 0f
+) {
+    val orbitRad = (orbitDeg * PI / 180.0).toFloat()
+    val oc = cos(orbitRad)
+    val os = sin(orbitRad)
+    specs.forEachIndexed { idx, spec ->
+        val dx = spec.dxDp.dp.toPx()
+        val dy = spec.dyDp.dp.toPx()
+        val rx = dx * oc - dy * os
+        val ry = dx * os + dy * oc
+        val twinkle = ((sin(phase * 2f + spec.phaseOffset) + 1f) * 0.5f)
+        val alpha = energy * (0.22f + 0.78f * twinkle)
+        val radius = spec.radiusDp.dp.toPx() * (0.55f + 0.55f * twinkle)
+        drawCuteSparkle(
+            center = Offset(cx + rx, cy + ry),
+            radiusPx = radius,
+            color = spec.color,
+            alpha = alpha,
+            rotationDeg = (phase * 35f + idx * 22f + orbitDeg * 0.5f)
+        )
+    }
+}
+
+/** Pop of tiny stars and a soft ring when the user tickles/pats the mascot. */
+private fun DrawScope.drawHappyBurst(cx: Float, cy: Float, progress: Float) {
+    if (progress <= 0.001f || progress >= 0.999f) return
+    val eased = 1f - (1f - progress) * (1f - progress)
+    val fade = (1f - progress).coerceIn(0f, 1f)
+    val baseDist = (44.dp.toPx() + eased * 48.dp.toPx())
+    val colors = listOf(
+        Color(0xFFFFE082),
+        Color(0xFF7DD3FC),
+        Color(0xFFF9A8D4),
+        Color(0xFFA7F3D0),
+        Color(0xFFFFFFFF),
+        Color(0xFFFFB74D)
+    )
+    for (i in 0 until 10) {
+        val angle = i * (2f * PI.toFloat() / 10f) + 0.3f
+        val dist = baseDist * (0.82f + 0.18f * ((i % 3) / 2f))
+        val px = cx + cos(angle) * dist
+        val py = cy + sin(angle) * dist * 0.86f
+        val radius = (5.8f - eased * 2.4f).dp.toPx() * (if (i % 2 == 0) 1.12f else 0.78f)
+        drawCuteSparkle(
+            center = Offset(px, py),
+            radiusPx = radius,
+            color = colors[i % colors.size],
+            alpha = fade,
+            rotationDeg = eased * 140f + i * 18f
+        )
+    }
+    drawCircle(
+        color = Color(0xFFFFF59D).copy(alpha = fade * 0.5f),
+        radius = (30f + eased * 26f).dp.toPx(),
+        center = Offset(cx, cy),
+        style = Stroke(width = 2.2.dp.toPx())
+    )
+}
+
 /**
- * Pure transparent floating smooth minimalist 3D Sky avatar (ZERO dark/black circle backdrop!).
- * Subtle airy glow + gentle float & voice-reactive scale when Live is active.
+ * Pure transparent floating smooth minimalist 3D Nong Sky avatar (ZERO dark/black circle backdrop!).
+ * Cute animated sparkle halo + gentle breathing bob + tilt + listening ripples + orbit dots while working.
  */
 @Composable
 fun SkyMascotOrbAvatar(
@@ -146,19 +266,32 @@ fun SkyMascotOrbAvatar(
     }
 
     val audio = audioLevelProvider().coerceIn(0f, 1f)
-    val floatY = if (isActiveOrListening || isSpinningWork) (sin(breathPhase) * 2.2f) else 0f
-    val dynamicScale = 1f + (audio * 0.11f) + if (isActiveOrListening) (sin(breathPhase) * 0.024f) else 0f
+    val busy = isActiveOrListening || isSpinningWork
+    val bobDp = sin(breathPhase) * when {
+        isError -> 1.0f
+        isSpinningWork -> 2.8f
+        busy -> 2.2f
+        else -> 1.1f
+    }
+    val orbitTilt = sin(breathPhase * 0.5f) * when {
+        isError -> 4.5f
+        isSpinningWork -> 4.0f
+        busy -> 2.8f
+        else -> 1.5f
+    }
+    val dynamicScale = 1f + (audio * 0.11f) +
+        if (busy) (sin(breathPhase) * 0.028f) else (sin(breathPhase) * 0.012f)
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier.size(size)
     ) {
-        if (isActiveOrListening || isSpinningWork || isError) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val cx = this.size.width / 2f
-                val cy = this.size.height / 2f
-                val r = this.size.minDimension * 0.45f
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val cx = this.size.width / 2f
+            val cy = this.size.height / 2f
+            val r = this.size.minDimension * 0.45f
 
+            if (isActiveOrListening || isSpinningWork || isError) {
                 // Whisper-soft luminous aura ONLY while active/error (NEVER a dark circle!)
                 drawCircle(
                     brush = Brush.radialGradient(
@@ -172,6 +305,18 @@ fun SkyMascotOrbAvatar(
                     radius = r * (1.10f + audio * 0.18f),
                     center = Offset(cx, cy)
                 )
+
+                if (mood == SkyMood.LISTENING && !isSpinningWork) {
+                    for (i in 0 until 2) {
+                        val p = ((breathPhase / (2f * PI.toFloat())) + i * 0.5f) % 1f
+                        drawCircle(
+                            color = Color(0xFF7DD3FC).copy(alpha = (1f - p) * 0.42f),
+                            radius = r * (0.72f + p * 0.58f),
+                            center = Offset(cx, cy),
+                            style = Stroke(width = 1.6.dp.toPx())
+                        )
+                    }
+                }
 
                 if (isSpinningWork) {
                     rotate(degrees = spinDeg, pivot = Offset(cx, cy)) {
@@ -191,18 +336,44 @@ fun SkyMascotOrbAvatar(
                             style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round)
                         )
                     }
+                    // Two tiny orbiting cuties while thinking/working
+                    rotate(degrees = spinDeg, pivot = Offset(cx, cy)) {
+                        drawCircle(
+                            color = Color(0xFF7DD3FC).copy(alpha = 0.9f),
+                            radius = 2.1.dp.toPx(),
+                            center = Offset(cx + r * 0.98f, cy)
+                        )
+                        drawCircle(
+                            color = Color(0xFFF9A8D4).copy(alpha = 0.8f),
+                            radius = 1.8.dp.toPx(),
+                            center = Offset(cx - r * 0.98f, cy)
+                        )
+                    }
                 }
             }
+
+            drawSparkleCluster(
+                cx = cx,
+                cy = cy,
+                phase = breathPhase,
+                energy = if (busy || isError) 1f else 0.62f,
+                specs = OrbSparkles,
+                orbitDeg = breathPhase * 14f
+            )
         }
 
         Image(
             painter = painterResource(id = mood.drawableRes),
-            contentDescription = "Sky (${mood.badgeText})",
+            contentDescription = "สกายน้อย (${mood.badgeText})",
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .size(size * 0.92f)
-                .offset { IntOffset(0, floatY.roundToInt()) }
-                .scale(dynamicScale)
+                .offset { IntOffset(0, (bobDp * density).roundToInt()) }
+                .graphicsLayer {
+                    rotationZ = orbitTilt
+                    scaleX = dynamicScale
+                    scaleY = dynamicScale
+                }
         )
     }
 }
@@ -232,6 +403,17 @@ fun SkyStorybookPortraitCard(
     )
 
     val displayedMood = if (tickledHappy) SkyMood.DONE else mood
+    val wiggle = remember { Animatable(0f) }
+    val burst = remember { Animatable(0f) }
+    val burstProgress = burst.value
+
+    val swayDeg = sin(breathBob * 0.5f) * when {
+        displayedMood == SkyMood.WORKING -> 3.6f
+        displayedMood == SkyMood.LISTENING -> 2.4f
+        displayedMood == SkyMood.DONE -> 3.0f
+        else -> 1.7f
+    }
+    val breathScale = 1f + sin(breathBob) * 0.022f + if (tickledHappy) 0.035f else 0f
 
     Box(
         modifier = modifier
@@ -256,14 +438,28 @@ fun SkyStorybookPortraitCard(
                 tickledHappy = true
                 onTapSky?.invoke()
                 scope.launch {
-                    jumpOffset.animateTo(-14f, tween(130, easing = FastOutSlowInEasing))
-                    jumpOffset.animateTo(0f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium))
-                    delay(1200L)
+                    launch {
+                        jumpOffset.animateTo(-18f, tween(130, easing = FastOutSlowInEasing))
+                        jumpOffset.animateTo(0f, spring(dampingRatio = 0.42f, stiffness = Spring.StiffnessMedium))
+                    }
+                    launch {
+                        wiggle.animateTo(10f, tween(80, easing = LinearEasing))
+                        wiggle.animateTo(-9f, tween(110, easing = LinearEasing))
+                        wiggle.animateTo(7f, tween(110, easing = LinearEasing))
+                        wiggle.animateTo(-4f, tween(100, easing = LinearEasing))
+                        wiggle.animateTo(0f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium))
+                    }
+                    launch {
+                        burst.snapTo(0f)
+                        burst.animateTo(1f, tween(900, easing = LinearEasing))
+                        burst.snapTo(0f)
+                    }
+                    delay(1180L)
                     tickledHappy = false
                 }
             }
     ) {
-        // Soft studio ambient sapphire glow behind 3D Sky
+        // Soft studio ambient sapphire glow behind 3D Nong Sky
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawCircle(
                 brush = Brush.radialGradient(
@@ -292,7 +488,7 @@ fun SkyStorybookPortraitCard(
                     .padding(horizontal = 12.dp, vertical = 5.dp)
             ) {
                 Text(
-                    text = "Sky · ${displayedMood.badgeText}",
+                    text = "สกายน้อย · ${displayedMood.badgeText}",
                     color = Color(0xFFF8FAFC),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
@@ -316,17 +512,75 @@ fun SkyStorybookPortraitCard(
             }
         }
 
-        // Smooth minimalist 3D Sky floating softly in center
-        val gentleY = sin(breathBob) * 4.0f + jumpOffset.value
+        // Smooth minimalist 3D Nong Sky floating, swaying and sparkling in center
+        val gentleY = sin(breathBob) * (if (displayedMood == SkyMood.WORKING) 5.6f else 4.2f) + jumpOffset.value
         Image(
             painter = painterResource(id = displayedMood.drawableRes),
-            contentDescription = "ตัวละคร Sky",
+            contentDescription = "ตัวละครสกายน้อย",
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .size(124.dp)
                 .align(Alignment.Center)
                 .offset { IntOffset(0, ((-8).dp.toPx() + gentleY.dp.toPx()).roundToInt()) }
+                .graphicsLayer {
+                    rotationZ = swayDeg + wiggle.value
+                    scaleX = breathScale
+                    scaleY = breathScale
+                }
         )
+
+        // Cute animated layer: twinkling stars, listening ripples, work orbit dots, tap burst
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val cx = size.width / 2f
+            val cy = size.height / 2f - 8.dp.toPx() + gentleY.dp.toPx()
+            val center = Offset(cx, cy)
+
+            if (displayedMood == SkyMood.LISTENING) {
+                for (i in 0 until 3) {
+                    val p = ((breathBob / (2f * PI.toFloat())) + i / 3f) % 1f
+                    drawCircle(
+                        color = Color(0xFF7DD3FC).copy(alpha = (1f - p) * 0.34f),
+                        radius = (40f + p * 28f).dp.toPx(),
+                        center = center,
+                        style = Stroke(width = 2.dp.toPx())
+                    )
+                }
+            }
+
+            if (displayedMood == SkyMood.WORKING) {
+                val orbitR = 56.dp.toPx()
+                val angle = breathBob * 1.35f
+                drawCircle(
+                    color = Color(0xFF7DD3FC).copy(alpha = 0.9f),
+                    radius = 3.4.dp.toPx(),
+                    center = Offset(cx + cos(angle) * orbitR, cy + sin(angle) * orbitR * 0.86f)
+                )
+                drawCircle(
+                    color = Color(0xFFF9A8D4).copy(alpha = 0.8f),
+                    radius = 2.8.dp.toPx(),
+                    center = Offset(cx + cos(angle + PI.toFloat()) * orbitR, cy + sin(angle + PI.toFloat()) * orbitR * 0.86f)
+                )
+            }
+
+            val energy = when {
+                tickledHappy -> 1f
+                displayedMood == SkyMood.LISTENING || displayedMood == SkyMood.WORKING -> 0.95f
+                displayedMood == SkyMood.DONE -> 0.9f
+                else -> 0.72f
+            }
+            val orbitDeg = breathBob * 18f
+            drawSparkleCluster(
+                cx = cx,
+                cy = cy,
+                phase = breathBob,
+                energy = energy,
+                specs = CardSparkles,
+                orbitDeg = if (displayedMood == SkyMood.WORKING) orbitDeg else orbitDeg * 0.35f
+            )
+            if (burstProgress > 0.001f && burstProgress < 0.999f) {
+                drawHappyBurst(cx, cy, burstProgress)
+            }
+        }
 
         // Minimal frosted bottom status pill
         Box(

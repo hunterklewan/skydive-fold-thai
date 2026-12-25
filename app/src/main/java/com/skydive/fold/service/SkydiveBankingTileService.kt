@@ -59,7 +59,7 @@ class SkydiveBankingTileService : TileService() {
         tile.label = "โหมด m-Banking"
         tile.state = if (bankingActive) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            tile.subtitle = if (bankingActive) "แตะ: เปิด Sky" else "Skydive ทำงาน"
+            tile.subtitle = if (bankingActive) "แตะ: เปิดสกายน้อย" else "สกายน้อยทำงาน"
         }
         tile.updateTile()
     }

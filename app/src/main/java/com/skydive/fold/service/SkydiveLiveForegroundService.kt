@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Android 14–16 (API 34–36) Unified Live Foreground Service (`mediaProjection|microphone`).
  *
- * Guarantees that starting Skydive Live directly from the Floating Orb on ANY screen
+ * Guarantees that starting สกายน้อย Live directly from the Floating Orb on ANY screen
  * (Home, YouTube, WhatsApp, Games) ALWAYS holds an active FOREGROUND_SERVICE_MICROPHONE
  * (plus optional FOREGROUND_SERVICE_MEDIA_PROJECTION when screen sharing is granted)
  * so Android 16 NEVER silences or blocks background microphone capture!
@@ -196,7 +196,7 @@ class SkydiveLiveForegroundService : Service() {
             if (nm.getNotificationChannel(CHANNEL_ID) == null) {
                 val ch = NotificationChannel(
                     CHANNEL_ID,
-                    "Skydive Live (เสียงและหน้าจอ)",
+                    "สกายน้อย Live (เสียงและหน้าจอ)",
                     NotificationManager.IMPORTANCE_LOW
                 ).apply {
                     description = "ดูแลไมโครโฟนและการมองเห็นหน้าจอให้ทำงานอยู่ตลอดในทุกแอประหว่างเซสชัน Live"
@@ -218,9 +218,9 @@ class SkydiveLiveForegroundService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val title = when {
-            withProjection && withMic -> "Skydive Live ทำงาน (เสียง + หน้าจอ)"
-            withProjection -> "ดวงตา Sky แบบเรียลไทม์ทำงาน"
-            else -> "Skydive Live ทำงาน (ไมโครโฟน)"
+            withProjection && withMic -> "สกายน้อย Live ทำงาน (เสียง + หน้าจอ)"
+            withProjection -> "ดวงตาสกายน้อย แบบเรียลไทม์ทำงาน"
+            else -> "สกายน้อย Live ทำงาน (ไมโครโฟน)"
         }
         val subtitle = "คุยได้ทันทีทุกเมื่อ · หยุดอัตโนมัติในแอปธนาคาร (m-Banking)"
         return NotificationCompat.Builder(this, CHANNEL_ID)

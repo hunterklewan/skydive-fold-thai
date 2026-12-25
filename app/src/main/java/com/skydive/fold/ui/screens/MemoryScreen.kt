@@ -214,7 +214,7 @@ fun MemoryScreen(isExpandedScreen: Boolean) {
                         OutlinedTextField(
                             value = newFactVal,
                             onValueChange = { newFactVal = it },
-                            label = { Text("รายละเอียดที่ Skydive ควรจำ") },
+                            label = { Text("รายละเอียดที่สกายน้อยควรจำ") },
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(modifier = Modifier.height(10.dp))
@@ -239,7 +239,7 @@ fun MemoryScreen(isExpandedScreen: Boolean) {
                     item(key = "facts_empty") {
                         MinimalCard {
                             Text(
-                                text = "ยังไม่มีค่าตั้งที่บันทึกไว้ เพิ่มค่าตั้งด้านบน หรือให้ Skydive เรียนรู้เองอัตโนมัติเมื่อคุณใช้งาน",
+                                text = "ยังไม่มีค่าตั้งที่บันทึกไว้ กดเพิ่มค่าตั้งด้านบนเพื่อให้สกายน้อยจำ",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = ext.textSecondary
                             )
@@ -281,7 +281,7 @@ fun MemoryScreen(isExpandedScreen: Boolean) {
                 item(key = "add_skill") {
                     MinimalCard {
                         Text(
-                            text = "สอน Skill ถาวรให้ Sky",
+                            text = "สอน Skill ถาวรให้สกายน้อย",
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -345,7 +345,7 @@ fun MemoryScreen(isExpandedScreen: Boolean) {
                     item(key = "skills_empty") {
                         MinimalCard {
                             Text(
-                                text = "ยังไม่มี Skill ถาวรที่บันทึกไว้ สอน Sky ทางเสียง (\"บันทึก skill นี้\") หรือเพิ่มเองด้านบน — ไม่หน่วงเลยแม้มีหลายร้อย Skill!",
+                                text = "ยังไม่มี Skill ถาวรที่บันทึกไว้ สอนสกายน้อยทางเสียง (\"บันทึก skill นี้\") หรือเพิ่มเองด้านบน — ไม่หน่วงเลยแม้มีหลายร้อย Skill!",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = ext.textSecondary
                             )
@@ -542,7 +542,7 @@ fun MemoryScreen(isExpandedScreen: Boolean) {
                     item(key = "history_empty") {
                         MinimalCard {
                             Text(
-                                text = "ยังไม่มีประวัติงานหรือสรุปเซสชัน ทุกการกระทำและสรุปเซสชันของ Sky จะแสดงที่นี่อย่างเป็นระเบียบ",
+                                text = "ยังไม่มีประวัติงานหรือสรุปเซสชัน ทุกการกระทำและสรุปเซสชันของสกายน้อย จะแสดงที่นี่อย่างเป็นระเบียบ",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = ext.textSecondary
                             )
