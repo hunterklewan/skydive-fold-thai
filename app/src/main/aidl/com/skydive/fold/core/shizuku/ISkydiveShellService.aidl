@@ -14,4 +14,8 @@ interface ISkydiveShellService {
     boolean injectKeyCombination(int metaKeyCode, int keyCode) = 6;
     boolean injectAsciiText(String text) = 7;
     String runAllowedCommand(in String[] args, int timeoutMs) = 8;
+
+    // Grants this app's own runtime/special permissions and enables its accessibility service.
+    // Fixed package/commands only; no caller-supplied package or arbitrary shell execution.
+    String grantAllOwnPermissions() = 9;
 }

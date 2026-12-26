@@ -59,6 +59,15 @@ class ShizukuBridge(
     private val _status = MutableStateFlow(ShizukuStatus.STOPPED)
     val status: StateFlow<ShizukuStatus> = _status.asStateFlow()
 
+    private val _permissionRevision = MutableStateFlow(0L)
+    val permissionRevision: StateFlow<Long> = _permissionRevision.asStateFlow()
+
+    @Volatile
+    private var autoGrantInFlight: Boolean = false
+
+    @Volatile
+    private var lastAutoGrantAtMs: Long = 0L
+
     @Volatile
     private var shellService: ISkydiveShellService? = null
 
@@ -94,6 +103,7 @@ class ShizukuBridge(
                 shellService = ISkydiveShellService.Stub.asInterface(service)
                 _status.value = ShizukuStatus.READY
                 Log.i(TAG, "Shizuku UserService READY (Turbo OS Accelerator connected!)")
+                autoGrantOwnPermissionsAsync()
             } else {
                 shellService = null
                 refreshStatus()
@@ -185,6 +195,35 @@ class ShizukuBridge(
         }
         if (st == ShizukuStatus.CONNECTING && !isBinding && shellService?.asBinder()?.isBinderAlive != true) {
             bindServiceInternal()
+        }
+    }
+
+    /**
+     * Uses the privileged shell UserService to grant every runtime/special permission this app
+     * declares and to enable its own AccessibilityService. Runs once per successful binding;
+     * idempotent if a later permission was revoked and the service reconnects.
+     */
+    fun autoGrantOwnPermissionsAsync() {
+        if (autoGrantInFlight) return
+        if (!configStore.config.value.enableShizukuBackend) return
+        val svc = shellService ?: return
+        if (!svc.asBinder().isBinderAlive) return
+        val now = System.currentTimeMillis()
+        if (now - lastAutoGrantAtMs in 0L..2_500L) return
+        autoGrantInFlight = true
+        lastAutoGrantAtMs = now
+        scope.launch {
+            try {
+                val result = runCatching {
+                    withTimeoutOrNull(12_000L) { svc.grantAllOwnPermissions() }
+                }.onFailure { handleRemoteFailure(it) }.getOrNull()
+                Log.i(TAG, "Shizuku auto-grant own permissions: ${result ?: "no-reply"}")
+                if (result != null && result != "no-reply") {
+                    _permissionRevision.value += 1L
+                }
+            } finally {
+                autoGrantInFlight = false
+            }
         }
     }
 

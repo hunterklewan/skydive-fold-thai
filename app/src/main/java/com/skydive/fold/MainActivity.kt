@@ -80,11 +80,22 @@ class MainActivity : ComponentActivity() {
         refreshDisplayMetrics()
         refreshPermissions()
         handleDebugTestIntent(intent)
-        // Request POST_NOTIFICATIONS on Android 13-16 so "Mode m-Banking Aktif" resume notification & Wake Word FGS never drop silently!
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        lifecycleScope.launch {
+            SkydiveApp.instance.shizukuBridge.permissionRevision.collect { revision ->
+                if (revision > 0L) {
+                    refreshPermissions()
+                    val cfg = SkydiveApp.instance.configStore.config.value
+                    if (cfg.enableWakeWord &&
+                        !WakeWordForegroundService.isRunning.value &&
+                        ContextCompat.checkSelfPermission(
+                            this@MainActivity,
+                            Manifest.permission.RECORD_AUDIO
+                        ) == PackageManager.PERMISSION_GRANTED
+                    ) {
+                        WakeWordForegroundService.start(this@MainActivity)
+                    }
+                }
+            }
         }
 
         setContent {
@@ -147,6 +158,7 @@ class MainActivity : ComponentActivity() {
         refreshDisplayMetrics()
         refreshPermissions()
         SkydiveApp.instance.shizukuBridge.refreshAndAutoBind()
+        SkydiveApp.instance.shizukuBridge.autoGrantOwnPermissionsAsync()
         val cfg = SkydiveApp.instance.configStore.config.value
         if (cfg.enableWakeWord &&
             !WakeWordForegroundService.isRunning.value &&

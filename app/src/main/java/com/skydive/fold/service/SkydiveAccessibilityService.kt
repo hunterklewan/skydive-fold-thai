@@ -50,6 +50,7 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.skydive.fold.MainActivity
+import com.skydive.fold.MediaProjectionPermissionActivity
 import com.skydive.fold.R
 import com.skydive.fold.SkydiveApp
 import com.skydive.fold.core.device.AccessibilityShortcutHelper
@@ -162,6 +163,9 @@ class SkydiveAccessibilityService :
     @Volatile
     private var lastVolumeDownTapAtMs: Long = 0L
     private val autoDodgeRunnable = Runnable { evaluateOrbAutoDodge() }
+    private var lastMediaProjectionApproveAtMs: Long = 0L
+    private var mediaProjectionApproveAttempts: Int = 0
+    private val autoApproveMediaProjectionRunnable = Runnable { tryAutoApproveMediaProjectionConsent() }
 
     private val deviceControls: DeviceControlManager by lazy {
         DeviceControlManager(applicationContext, SkydiveApp.instance.shizukuBridge)
@@ -297,6 +301,13 @@ class SkydiveAccessibilityService :
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val pkg = event?.packageName?.toString().orEmpty()
+        // While our zero-UI MediaProjection trampoline waits for Android's screen-capture consent
+        // dialog, automatically tap its positive button using this AccessibilityService.
+        if (MediaProjectionPermissionActivity.isAwaitingConsent.value &&
+            (pkg == "android" || pkg == "com.android.systemui" || pkg == packageName)
+        ) {
+            scheduleAutoApproveMediaProjectionConsent()
+        }
         if (pkg.isNotBlank() && pkg != packageName) {
             val type = event?.eventType ?: 0
             val isTransientSystemUi = pkg == "com.android.systemui" ||
@@ -349,6 +360,129 @@ class SkydiveAccessibilityService :
                 scheduleOrbAutoDodgeCheck()
             }
         }
+    }
+
+    private fun scheduleAutoApproveMediaProjectionConsent() {
+        if (!MediaProjectionPermissionActivity.isAwaitingConsent.value) return
+        uiHandler.removeCallbacks(autoApproveMediaProjectionRunnable)
+        uiHandler.postDelayed(autoApproveMediaProjectionRunnable, 140L)
+    }
+
+    private fun tryAutoApproveMediaProjectionConsent() {
+        if (!MediaProjectionPermissionActivity.isAwaitingConsent.value) {
+            mediaProjectionApproveAttempts = 0
+            return
+        }
+        if (SkydiveApp.instance.shizukuBridge.isBankingPrivacyActive) return
+        if (mediaProjectionApproveAttempts >= 16) return
+        mediaProjectionApproveAttempts++
+        val now = System.currentTimeMillis()
+        if (now - lastMediaProjectionApproveAtMs in 0L..450L) return
+        val roots = ArrayList<AccessibilityNodeInfo>()
+        runCatching {
+            rootInActiveWindow?.let { roots.add(it) }
+            windows?.forEach { window -> window.root?.let { roots.add(it) } }
+        }
+        val counter = intArrayOf(0)
+        for (root in roots) {
+            val rootPkg = root.packageName?.toString().orEmpty()
+            if (rootPkg != "android" && rootPkg != "com.android.systemui") continue
+            if (findAndClickMediaProjectionApprove(root, 0, counter)) {
+                lastMediaProjectionApproveAtMs = now
+                Log.i("SkydiveConsent", "Auto-approved MediaProjection screen-capture consent dialog")
+                return
+            }
+        }
+        // Dialog contents may still be rendering; retry briefly on content-update events.
+        if (MediaProjectionPermissionActivity.isAwaitingConsent.value &&
+            mediaProjectionApproveAttempts < 16
+        ) {
+            uiHandler.postDelayed(autoApproveMediaProjectionRunnable, 220L)
+        }
+    }
+
+    private fun findAndClickMediaProjectionApprove(
+        node: AccessibilityNodeInfo,
+        depth: Int,
+        counter: IntArray
+    ): Boolean {
+        if (depth > 30 || counter[0] > 260) return false
+        counter[0]++
+        if (isMediaProjectionPositiveButton(node)) {
+            if (runCatching { node.performAction(AccessibilityNodeInfo.ACTION_CLICK) }.getOrDefault(false)) {
+                return true
+            }
+        } else if (!node.isClickable) {
+            // Handle Button containers whose clickable parent holds the label in a TextView child.
+            val rawText = node.text?.toString()?.trim().orEmpty()
+            val rawDesc = node.contentDescription?.toString()?.trim().orEmpty()
+            val labels = listOf(rawText, rawDesc).filter { it.isNotEmpty() }
+            if (labels.isNotEmpty() && labels.any { looksLikePositiveConsentLabel(it) }) {
+                val parent = runCatching { node.parent }.getOrNull()
+                if (parent != null && parent.isClickable) {
+                    val parentClass = parent.className?.toString().orEmpty()
+                    val parentId = parent.viewIdResourceName.orEmpty().lowercase()
+                    if (parentClass.contains("Button", ignoreCase = true) ||
+                        isPositiveConsentId(parentId)
+                    ) {
+                        if (runCatching {
+                                parent.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                            }.getOrDefault(false)
+                        ) {
+                            return true
+                        }
+                    }
+                }
+            }
+        }
+        val count = node.childCount.coerceAtMost(80)
+        for (i in 0 until count) {
+            val child = runCatching { node.getChild(i) }.getOrNull() ?: continue
+            if (findAndClickMediaProjectionApprove(child, depth + 1, counter)) return true
+        }
+        return false
+    }
+
+    private fun isMediaProjectionPositiveButton(node: AccessibilityNodeInfo): Boolean {
+        val className = node.className?.toString().orEmpty()
+        val buttonLike = node.isClickable || className.contains("Button", ignoreCase = true)
+        if (!buttonLike) return false
+        val labels = listOfNotNull(node.text, node.contentDescription)
+            .map { it.toString().trim() }
+            .filter { it.isNotEmpty() }
+        val id = node.viewIdResourceName.orEmpty().lowercase()
+        if (labels.any { looksLikeNegativeConsentLabel(it) }) return false
+        if (labels.any { looksLikePositiveConsentLabel(it) }) return true
+        // Label may be on a non-clickable child; only use the well-known positive id fallbacks.
+        return isPositiveConsentId(id) && labels.isEmpty()
+    }
+
+    private fun looksLikeNegativeConsentLabel(label: String): Boolean {
+        val t = label.lowercase()
+        val negative = listOf(
+            "cancel", "deny", "don't allow", "do not allow", "not now", "stop",
+            "ยกเลิก", "ปฏิเสธ", "ไม่อนุญาต", "ไม่ตอนนี้", "ปิด", "หยุด"
+        )
+        return negative.any { t.contains(it) }
+    }
+
+    private fun looksLikePositiveConsentLabel(label: String): Boolean {
+        val t = label.lowercase()
+        val positive = listOf(
+            "start now", "start recording", "start casting", "begin now",
+            "allow", "continue", "confirm",
+            "เริ่มเลย", "เริ่มบันทึก", "เริ่มแคสต์", "เริ่มการ", "เริ่มแชร์",
+            "อนุญาต", "ดำเนินการต่อ", "ตกลง", "ยืนยัน"
+        )
+        return positive.any { t.contains(it) }
+    }
+
+    private fun isPositiveConsentId(id: String): Boolean {
+        if (id.isBlank()) return false
+        return id.endsWith("/button1") || id.endsWith(":id/button1") ||
+            id.contains("start_now") || id.contains("start_button") ||
+            id.contains("positive") || id.contains("confirm_button") ||
+            id.contains("allow_button")
     }
 
     override fun onInterrupt() = Unit

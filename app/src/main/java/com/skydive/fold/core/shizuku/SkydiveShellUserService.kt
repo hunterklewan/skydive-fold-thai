@@ -1,8 +1,10 @@
 package com.skydive.fold.core.shizuku
 
 import android.content.Context
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import com.skydive.fold.BuildConfig
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.util.concurrent.Executors
@@ -122,6 +124,59 @@ class SkydiveShellUserService : ISkydiveShellService.Stub {
         }
         val safeTimeout = timeoutMs.coerceIn(500, 6000)
         return execArgs(args, safeTimeout)
+    }
+
+    override fun grantAllOwnPermissions(): String {
+        val pkg = BuildConfig.APPLICATION_ID
+        val failed = ArrayList<String>()
+        var granted = 0
+        fun run(args: Array<String>, label: String, timeoutMs: Int = 4_000): Boolean {
+            val out = execArgs(args, timeoutMs)
+            val ok = !out.startsWith("ERR:")
+            if (ok) granted++ else failed.add("$label=$out")
+            return ok
+        }
+
+        // Runtime dangerous permissions (declared in this app's manifest).
+        run(arrayOf("pm", "grant", pkg, "android.permission.RECORD_AUDIO"), "record_audio")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            run(arrayOf("pm", "grant", pkg, "android.permission.POST_NOTIFICATIONS"), "post_notifications")
+        }
+        // Special app-ops that otherwise show separate Settings screens.
+        run(arrayOf("appops", "set", pkg, "WRITE_SETTINGS", "allow"), "write_settings")
+        run(arrayOf("appops", "set", pkg, "SYSTEM_ALERT_WINDOW", "allow"), "overlay")
+        run(arrayOf("appops", "set", pkg, "RUN_IN_BACKGROUND", "allow"), "background")
+        // Keep wake-word/Live services alive without Doze killing them.
+        run(arrayOf("dumpsys", "deviceidle", "whitelist", "+$pkg"), "battery_whitelist")
+
+        // Enable our own AccessibilityService while preserving every other enabled service.
+        val component = "$pkg/com.skydive.fold.service.SkydiveAccessibilityService"
+        val raw = execArgs(
+            arrayOf("settings", "get", "secure", "enabled_accessibility_services"),
+            3_000
+        )
+        if (raw.startsWith("ERR:")) {
+            failed.add("accessibility_read=$raw")
+        } else {
+            val current = raw.trim().takeIf { it.isNotEmpty() && it != "null" }.orEmpty()
+            val entries = current.split(':').map { it.trim() }.filter { it.isNotEmpty() }
+            if (component !in entries) {
+                val combined = (entries + component).joinToString(":")
+                run(
+                    arrayOf("settings", "put", "secure", "enabled_accessibility_services", combined),
+                    "accessibility_services"
+                )
+            } else {
+                granted++
+            }
+            run(arrayOf("settings", "put", "secure", "accessibility_enabled", "1"), "accessibility_enabled")
+        }
+
+        return if (failed.isEmpty()) {
+            "OK:$granted"
+        } else {
+            "PARTIAL:$granted:${failed.joinToString("|")}"
+        }
     }
 
     private fun execExitZero(args: Array<String>, timeoutMs: Int): Boolean {

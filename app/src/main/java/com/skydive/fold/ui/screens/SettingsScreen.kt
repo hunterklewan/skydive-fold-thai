@@ -367,7 +367,10 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
                                 if (!shizukuBridge.requestPermission()) shizukuBridge.openShizukuApp(ctx)
                             }
                             ShizukuStatus.STOPPED, ShizukuStatus.NOT_INSTALLED -> shizukuBridge.openShizukuApp(ctx)
-                            else -> shizukuBridge.refreshAndAutoBind()
+                            else -> {
+                                shizukuBridge.refreshAndAutoBind()
+                                shizukuBridge.autoGrantOwnPermissionsAsync()
+                            }
                         }
                     } else {
                         shizukuBridge.unbindQuietly()
@@ -384,13 +387,16 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
                                 if (!shizukuBridge.requestPermission()) shizukuBridge.openShizukuApp(ctx)
                             }
                             ShizukuStatus.STOPPED, ShizukuStatus.NOT_INSTALLED -> shizukuBridge.openShizukuApp(ctx)
-                            else -> shizukuBridge.refreshAndAutoBind()
+                            else -> {
+                                shizukuBridge.refreshAndAutoBind()
+                                shizukuBridge.autoGrantOwnPermissionsAsync()
+                            }
                         }
                     },
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("ตรวจสอบ / ขออนุญาต Shizuku", fontSize = 12.5.sp)
+                    Text("ตรวจสอบ / ขออนุญาต Shizuku (อนุญาตทุกอย่างอัตโนมัติ)", fontSize = 12.5.sp)
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 OutlinedButton(
@@ -402,7 +408,7 @@ fun SettingsScreen(isExpandedScreen: Boolean) {
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    "วิธีเปิด: ต้องเปิดบริการ Shizuku ก่อน (ผ่าน Wireless Debugging หรือ ADB) แล้วกด \"ตรวจสอบ / ขออนุญาต Shizuku\" และกดอนุญาตในหน้าต่างของ Shizuku หากยังไม่ขึ้น ให้เปิดแอป Shizuku แล้วอนุญาตให้สกายน้อย",
+                    "เมื่อได้สิทธิ์ Shizuku แล้ว สกายน้อยจะอนุญาตไมโครโฟน/การแจ้งเตือน/เขียนค่าตั้งค่า/แบตเตอรี่ และเปิด Accessibility Service ให้เองอัตโนมัติ (คงบริการอื่นที่เปิดอยู่ไว้ครบ) ส่วนหน้าจอแชร์จะกดปุ่มยินยอมของระบบให้เองเมื่อเปิด Live\nวิธีเปิดครั้งแรก: ต้องเปิดบริการ Shizuku ก่อน (ผ่าน Wireless Debugging หรือ ADB) แล้วกด \"ตรวจสอบ / ขออนุญาต Shizuku\" และกดอนุญาตในหน้าต่างของ Shizuku ครั้งเดียว",
                     fontSize = 11.sp,
                     color = LocalSkydiveColors.current.textSecondary
                 )
